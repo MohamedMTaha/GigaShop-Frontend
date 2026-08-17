@@ -226,6 +226,7 @@ const translations = {
 	البريد: "Email",
 	"كل المستخدمين": "All users",
 	"75,000": "75,000",
+	"سعر الشحن": "Shipping fee",
 };
 
 function translateString(value) {
