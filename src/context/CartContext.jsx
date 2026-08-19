@@ -1,4 +1,10 @@
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+} from "react";
 import { api, ApiError } from "../lib/api";
 import { normalizeCartItem, unwrapData } from "../lib/normalize";
 import { useAuth } from "./AuthContext";
@@ -11,8 +17,11 @@ function extractCart(res) {
 }
 
 function isCartNotFound(error) {
-  return error instanceof ApiError && error.status === 404 &&
-    /cart/i.test(error.message || "");
+  return (
+    error instanceof ApiError &&
+    error.status === 404 &&
+    /cart/i.test(error.message || "")
+  );
 }
 
 export function CartProvider({ children }) {
@@ -41,10 +50,12 @@ export function CartProvider({ children }) {
         .filter((item) => item.productId != null);
 
       setItems(normalized);
-      setSubtotal(Number(
-        cart?.subtotal ??
-        normalized.reduce((sum, item) => sum + item.subtotal, 0)
-      ));
+      setSubtotal(
+        Number(
+          cart?.subtotal ??
+            normalized.reduce((sum, item) => sum + item.subtotal, 0),
+        ),
+      );
     } catch (requestError) {
       if (isCartNotFound(requestError)) {
         setItems([]);
@@ -76,19 +87,56 @@ export function CartProvider({ children }) {
   }
 
   async function updateQuantity(productId, quantity) {
-    await api.patch(`/cart/items/${Number(productId)}`, {
-      quantity: Number(quantity),
-    });
-    await refreshCart();
+    try {
+      const res = await api.patch(`/cart/items/${Number(productId)}`, {
+        quantity: Number(quantity),
+      });
+      // console.log(res)
+      const cart = res.cart;
+      const rawItems = Array.isArray(cart?.items) ? cart.items : [];
+      const normalized = rawItems
+        .map(normalizeCartItem)
+        .filter((item) => item.productId != null);
+
+      setItems(normalized);
+      setSubtotal(
+        Number(
+          cart?.subtotal ??
+            normalized.reduce((sum, item) => sum + item.subtotal, 0),
+        ),
+      );
+      // console.log(cart);
+      // await refreshCart();
+    } catch (e) {
+      console.error(e);
+    }
   }
 
   async function removeItem(productId) {
-    await api.delete(`/cart/items/${Number(productId)}`);
-    setItems((current) =>
-      current.filter((item) => String(item.productId) !== String(productId))
-    );
-    await refreshCart();
+    try {
+      const res = await api.delete(`/cart/items/${Number(productId)}`);
+      setItems((current) =>
+        current.filter((item) => String(item.productId) !== String(productId)),
+      );
+      const cart = res?.cart;
+      const rawItems = Array.isArray(cart?.items) ? cart.items : [];
+      const normalized = rawItems
+        .map(normalizeCartItem)
+        .filter((item) => item.productId != null);
+
+      setItems(normalized);
+      setSubtotal(
+        Number(
+          cart?.subtotal ??
+            normalized.reduce((sum, item) => sum + item.subtotal, 0),
+        ),
+      );
+      // await refreshCart();
+    } catch (e) {
+      console.error(e);
+    }
   }
+
 
   async function clearCart() {
     await api.delete("/cart");
@@ -101,22 +149,24 @@ export function CartProvider({ children }) {
 
   const itemCount = items.reduce(
     (sum, item) => sum + Number(item.quantity || 0),
-    0
+    0,
   );
 
   return (
-    <CartContext.Provider value={{
-      items,
-      subtotal,
-      loading,
-      error,
-      itemCount,
-      addItem,
-      updateQuantity,
-      removeItem,
-      clearCart,
-      refreshCart,
-    }}>
+    <CartContext.Provider
+      value={{
+        items,
+        subtotal,
+        loading,
+        error,
+        itemCount,
+        addItem,
+        updateQuantity,
+        removeItem,
+        clearCart,
+        refreshCart,
+      }}
+    >
       {children}
     </CartContext.Provider>
   );

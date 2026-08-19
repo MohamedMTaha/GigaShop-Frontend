@@ -1,40 +1,40 @@
 /* ============================================
    GigaShop — Design System
-   Calm premium visual identity
+   Vercel-inspired clean visual identity
    ============================================ */
 
 :root {
-	--bg: #f7f7f5;
+	--bg: #fafafa;
 	--surface: #ffffff;
-	--surface-sunken: #eeeeeb;
+	--surface-sunken: #f5f5f5;
 
-	--ink: #252b29;
-	--ink-soft: #6b7370;
-	--border: #dedfdb;
+	--ink: #171717;
+	--ink-soft: #666666;
+	--border: #e5e5e5;
 
-	/* Main — muted sage */
-	--primary: #58736d;
-	--primary-dark: #405a55;
-	--primary-tint: #e9efed;
+	/* Main — calm blue */
+	--primary: #3b82f6;
+	--primary-dark: #2563eb;
+	--primary-tint: #eff6ff;
 
-	/* Accent — soft warm beige */
-	--accent: #b99a68;
-	--accent-dark: #967b4f;
-	--accent-tint: #f3ede2;
+	/* Accent — neutral */
+	--accent: #e5e5e5;
+	--accent-dark: #d4d4d4;
+	--accent-tint: #f5f5f5;
 
-	--danger: #b45f52;
-	--danger-tint: #f5e8e5;
-	--success: #5d8068;
+	--danger: #dc2626;
+	--danger-tint: #fef2f2;
+	--success: #16a34a;
 
 	--radius-sm: 7px;
-	--radius-md: 12px;
-	--radius-lg: 20px;
+	--radius-md: 10px;
+	--radius-lg: 16px;
 
-	--shadow-sm: 0 1px 3px rgba(30, 40, 37, 0.05);
-	--shadow-md: 0 6px 20px rgba(30, 40, 37, 0.07);
-	--shadow-lg: 0 16px 40px rgba(30, 40, 37, 0.11);
+	--shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+	--shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06);
+	--shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.08);
 
-	--font-display: "Tajawal", "Fraunces", serif;
+	--font-display: "Tajawal", "Inter", sans-serif;
 	--font-body: "Tajawal", "Inter", sans-serif;
 	--font-mono: "JetBrains Mono", monospace;
 }
@@ -145,7 +145,8 @@ h3 {
 
 .btn-accent {
 	background: var(--accent);
-	color: #241f16;
+	color: var(--ink);
+	border: 1px solid var(--border);
 }
 
 .btn-accent:hover:not(:disabled) {
@@ -174,6 +175,10 @@ h3 {
 .btn-danger {
 	background: var(--danger);
 	color: #fff;
+}
+
+.btn-danger:hover:not(:disabled) {
+	background: #b91c1c;
 }
 
 .btn-block {
@@ -286,7 +291,7 @@ h3 {
 
 .badge-status-pending {
 	background: var(--accent-tint);
-	color: var(--accent-dark);
+	color: var(--ink-soft);
 }
 
 .badge-status-confirmed,
@@ -296,7 +301,7 @@ h3 {
 }
 
 .badge-status-delivered {
-	background: #e4eee7;
+	background: #ecfdf3;
 	color: var(--success);
 }
 
@@ -352,7 +357,7 @@ h3 {
 	align-items: center;
 	gap: 6px;
 	background: var(--accent);
-	color: #2a2418;
+	color: var(--ink);
 	font-family: var(--font-mono);
 	font-weight: 700;
 	font-size: 15px;
@@ -407,7 +412,7 @@ h3 {
 	font-family: var(--font-display);
 	font-weight: 800;
 	font-size: 24px;
-	color: var(--primary-dark);
+	color: var(--ink);
 	flex-shrink: 0;
 }
 
@@ -466,8 +471,8 @@ h3 {
 	position: absolute;
 	top: -6px;
 	left: -8px;
-	background: var(--accent);
-	color: #2a2418;
+	background: var(--primary);
+	color: #fff;
 	font-size: 10.5px;
 	font-weight: 800;
 	min-width: 18px;
@@ -509,7 +514,7 @@ h3 {
 	font-family: var(--font-mono);
 	font-size: 12.5px;
 	font-weight: 700;
-	color: var(--accent-dark);
+	color: var(--primary-dark);
 	text-transform: uppercase;
 	letter-spacing: 0.08em;
 	margin-bottom: 10px;
@@ -517,7 +522,7 @@ h3 {
 
 .hero h1 {
 	font-size: clamp(28px, 4vw, 42px);
-	color: var(--primary-dark);
+	color: var(--ink);
 	max-width: 620px;
 }
 
@@ -553,7 +558,7 @@ h3 {
 
 .pill:hover {
 	border-color: var(--primary);
-	color: var(--primary);
+	/*color: var(--primary);*/
 }
 
 .pill-active {
@@ -1085,26 +1090,26 @@ h3 {
    ============================================ */
 
 html.dark {
-	--bg: #171a19;
-	--surface: #202422;
-	--surface-sunken: #292d2b;
+	--bg: #000000;
+	--surface: #111111;
+	--surface-sunken: #1a1a1a;
 
-	--ink: #e8ebe9;
-	--ink-soft: #aeb6b2;
-	--border: #383e3b;
+	--ink: #ededed;
+	--ink-soft: #a1a1a1;
+	--border: #2e2e2e;
 
-	--primary: #78958e;
-	--primary-dark: #617e77;
-	--primary-tint: #293b37;
+	--primary: #60a5fa;
+	--primary-dark: #3b82f6;
+	--primary-tint: #172554;
 
-	--accent: #c3a878;
-	--accent-dark: #a88d5f;
-	--accent-tint: #3b3529;
+	--accent: #2a2a2a;
+	--accent-dark: #3a3a3a;
+	--accent-tint: #1f1f1f;
 
-	--danger: #c47a6d;
-	--danger-tint: #402b27;
+	--danger: #f87171;
+	--danger-tint: #2a1515;
 
-	--success: #7d9d84;
+	--success: #4ade80;
 }
 
 html.dark .navbar,
@@ -1115,6 +1120,11 @@ html.dark .pill,
 html.dark .product-card {
 	background: var(--surface);
 	color: var(--ink);
+}
+
+html.dark .badge-status-delivered {
+	background: #14251a;
+	color: var(--success);
 }
 
 .theme-toggle {
@@ -1171,7 +1181,7 @@ html.dark .product-card {
 }
 
 .danger-zone {
-	border-color: #d8aaa0;
+	border-color: #fecaca;
 }
 
 @media (max-width: 700px) {
@@ -1596,4 +1606,70 @@ html[dir="ltr"] .navbar-search input {
 
 .product-card-stock {
 	font-weight: 700;
+}
+
+/* ============================================
+   Password input
+   ============================================ */
+
+.password-input-wrapper {
+	display: flex;
+	align-items: center;
+	width: 100%;
+	gap: 8px;
+}
+
+.password-input-wrapper input {
+	flex: 1;
+	width: auto;
+	box-sizing: border-box;
+}
+
+.password-toggle {
+	flex-shrink: 0;
+	border: none;
+	background: transparent;
+	padding: 4px;
+	cursor: pointer;
+	font-size: 18px;
+	line-height: 1;
+	transition: 0.2s ease;
+}
+
+.password-toggle:hover {
+	opacity: 0.7;
+	transform: scale(1.15);
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+	-webkit-appearance: none;
+	margin: 0;
+}
+
+/* Hide arrows in Firefox */
+
+input[type="number"] {
+	-moz-appearance: textfield;
+}
+
+.password-input {
+	position: relative;
+	display: flex;
+	align-items: center;
+}
+
+.password-input input {
+	width: 100%;
+	padding-right: 80px;
+}
+
+.password-input .password-toggle {
+	position: absolute;
+	right: 10px;
+	border: none;
+	background: transparent;
+	cursor: pointer;
+	font-size: 14px;
+	color: var(--primary);
 }

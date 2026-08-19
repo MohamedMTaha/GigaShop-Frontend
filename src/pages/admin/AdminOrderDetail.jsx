@@ -4,8 +4,6 @@ import { api } from "../../lib/api";
 import Spinner from "../../components/Spinner";
 import { getProductImage, unwrapData } from "../../lib/normalize";
 
-const PAYMENT_STATUSES = ["pending", "paid", "failed", "refunded"];
-
 export default function AdminOrderDetail() {
 	const { id } = useParams();
 	const [order, setOrder] = useState(null);
@@ -118,7 +116,7 @@ export default function AdminOrderDetail() {
 						<strong>{order.paymentMethod}</strong>
 					</div>
 
-					<div className="field admin-payment-field">
+					{/* <div className="field admin-payment-field">
 						<label>Update Payment Status</label>
 
 						<select
@@ -139,7 +137,7 @@ export default function AdminOrderDetail() {
 							onClick={updatePaymentStatus}>
 							Update Payment
 						</button>
-					</div>
+					</div>*/}
 
 					<div className="cart-summary-row cart-summary-total">
 						<span>Total</span>

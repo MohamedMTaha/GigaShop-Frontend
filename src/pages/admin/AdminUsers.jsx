@@ -11,6 +11,13 @@ export default function AdminUsers() {
 	const [result, setResult] = useState(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState("");
+	const [filter, setFilter] = useState(
+		() => localStorage.getItem("adminUsersFilter") || "all",
+	);
+
+	useEffect(() => {
+		localStorage.setItem("adminUsersFilter", filter);
+	}, [filter]);
 
 	useEffect(() => {
 		api
@@ -36,6 +43,18 @@ export default function AdminUsers() {
 			setError(e.message);
 		}
 	}
+
+	const filteredUsers = users.filter((user) => {
+		if (filter === "active") {
+			return user.deletedAt === null;
+		}
+
+		if (filter === "deleted") {
+			return user.deletedAt !== null;
+		}
+
+		return true;
+	});
 
 	if (loading) return <Spinner />;
 
@@ -95,24 +114,53 @@ export default function AdminUsers() {
 				)}
 			</div>
 
+			<div className="users-filter">
+				<button
+					className={`users-filter-btn ${filter === "all" ? "active" : ""}`}
+					onClick={() => setFilter("all")}>
+					All
+				</button>
+
+				<button
+					className={`users-filter-btn ${filter === "active" ? "active" : ""}`}
+					onClick={() => setFilter("active")}>
+					Active
+				</button>
+
+				<button
+					className={`users-filter-btn ${filter === "deleted" ? "active" : ""}`}
+					onClick={() => setFilter("deleted")}>
+					Deleted
+				</button>
+			</div>
+
 			<div className="admin-list">
-				{users.map((u) => (
-					<div className="card admin-list-row" key={u.id}>
-						<div>
-							<strong>
-								{u.firstName} {u.lastName}
-							</strong>
+				{filteredUsers.length === 0 ?
+					<div className="card card-pad">No users found.</div>
+				:	filteredUsers.map((u) => (
+						<div className="card admin-list-row" key={u.id}>
+							<div>
+								<strong>
+									{u.firstName} {u.lastName}
+								</strong>
 
-							<small>{u.email}</small>
+								<small>{u.email}</small>
+							</div>
+
+							<span className="badge">{u.role}</span>
+
+							{u.deletedAt !== null && (
+								<span className="badge badge-deleted">Deleted</span>
+							)}
+
+							<Link
+								className="btn btn-ghost btn-sm"
+								to={`/admin/users/${u.id}`}>
+								Details
+							</Link>
 						</div>
-
-						<span className="badge">{u.role}</span>
-
-						<Link className="btn btn-ghost btn-sm" to={`/admin/users/${u.id}`}>
-							Details
-						</Link>
-					</div>
-				))}
+					))
+				}
 			</div>
 		</div>
 	);

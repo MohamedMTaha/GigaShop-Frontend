@@ -13,7 +13,7 @@ import {
 } from "../lib/normalize";
 
 function formatPrice(price) {
-	return Number(price).toLocaleString("ar-EG", {
+	return Number(price).toLocaleString("en-US", {
 		maximumFractionDigits: 0,
 	});
 }
@@ -91,7 +91,7 @@ export default function ProductDetail() {
 
 		try {
 			await addItem(product.id, quantity);
-			setMessage("تمت إضافة المنتج للسلة");
+			setMessage(t("تمت إضافة المنتج للسلة"));
 		} catch (err) {
 			setMessage(err.message);
 		} finally {
@@ -123,7 +123,7 @@ export default function ProductDetail() {
 	return (
 		<div className="container page">
 			<Link to="/" className="back-link">
-				&larr; رجوع للمنتجات
+				&larr; {t("رجوع للمنتجات")}
 			</Link>
 
 			<div className="product-detail">
@@ -139,7 +139,8 @@ export default function ProductDetail() {
 									e.currentTarget.style.display = "none";
 								}}
 							/>
-						:	<div className="product-card-placeholder">لا توجد صورة</div>}
+						:	<div className="product-card-placeholder">{t("لا توجد صورة")}</div>
+						}
 					</div>
 
 					{images.length > 1 && (
@@ -165,7 +166,7 @@ export default function ProductDetail() {
 													e.currentTarget.style.display = "none";
 												}}
 											/>
-										:	<span>لا صورة</span>}
+										:	<span>{t("لا صورة")}</span>}
 									</button>
 								);
 							})}
@@ -177,20 +178,20 @@ export default function ProductDetail() {
 					<h1>{product.name}</h1>
 
 					<div className="price-tag price-tag-lg">
-						{formatPrice(product.price)} ج.م
+						{formatPrice(product.price)} {t("ج.م")}
 					</div>
 
 					<p className="product-description">{product.description}</p>
 
 					<p className={`stock-line ${outOfStock ? "stock-out" : "stock-ok"}`}>
 						{outOfStock ?
-							"نفدت الكمية حاليًا"
-						:	`متاح في المخزون: ${product.stock} قطعة`}
+							t("نفدت الكمية حاليًا")
+						:	`${t("متاح في المخزون")}: ${product.stock} ${t("قطعة")}`}
 					</p>
 
 					{!outOfStock && (
 						<div className="qty-row">
-							<label htmlFor="qty">الكمية</label>
+							<label htmlFor="qty">{t("الكمية")}</label>
 
 							<div className="qty-stepper">
 								<button
@@ -231,15 +232,17 @@ export default function ProductDetail() {
 						disabled={outOfStock || adding}
 						onClick={handleAddToCart}>
 						{adding ?
-							"جاري الإضافة..."
+							t("جاري الإضافة...")
 						: outOfStock ?
-							"غير متاح"
-						:	"أضف إلى السلة"}
+							t("غير متاح")
+						:	t("أضف إلى السلة")}
 					</button>
 
 					{message && (
 						<p
-							className={message.includes("تمت") ? "msg-success" : "msg-error"}>
+							className={
+								message.includes(t("تمت")) ? "msg-success" : "msg-error"
+							}>
 							{message}
 						</p>
 					)}

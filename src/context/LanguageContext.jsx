@@ -3,78 +3,185 @@ import { translateString } from "../translations";
 
 const LanguageContext = createContext(null);
 
+function getSavedLanguage() {
+	const savedLanguage = localStorage.getItem("language");
+
+	return savedLanguage === "en" || savedLanguage === "ar" ?
+			savedLanguage
+		:	"ar";
+}
+
 function translateDom(root, language) {
-  if (language !== "en") {
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) {
-      const node = walker.currentNode;
-      if (node.__i18nOriginal !== undefined) {
-        node.nodeValue = node.__i18nOriginal;
-      }
-    }
-    root.querySelectorAll("[data-i18n-placeholder-original]").forEach((el) => {
-      el.setAttribute("placeholder", el.dataset.i18nPlaceholderOriginal);
-    });
-    return;
-  }
+	if (!root) return;
 
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  const nodes = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode);
+	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
 
-  nodes.forEach((node) => {
-    const parent = node.parentElement;
-    if (!parent || ["SCRIPT", "STYLE", "NOSCRIPT"].includes(parent.tagName)) return;
-    const text = node.nodeValue;
-    const trimmed = text.trim();
-    if (!trimmed || !/[\u0600-\u06FF]/.test(trimmed)) return;
+	const nodes = [];
 
-    const translated = translateString(trimmed);
-    if (translated === trimmed) return;
+	while (walker.nextNode()) {
+		nodes.push(walker.currentNode);
+	}
 
-    if (node.__i18nOriginal === undefined) {
-      node.__i18nOriginal = text;
-    }
+	nodes.forEach((node) => {
+		const parent = node.parentElement;
 
-    const leading = text.match(/^\s*/)?.[0] || "";
-    const trailing = text.match(/\s*$/)?.[0] || "";
-    node.nodeValue = leading + translated + trailing;
-  });
+		if (!parent || ["SCRIPT", "STYLE", "NOSCRIPT"].includes(parent.tagName)) {
+			return;
+		}
 
-  root.querySelectorAll("input, textarea").forEach((el) => {
-    if (el.placeholder && /[\u0600-\u06FF]/.test(el.placeholder)) {
-      if (!el.dataset.i18nPlaceholderOriginal) {
-        el.dataset.i18nPlaceholderOriginal = el.placeholder;
-      }
-      el.placeholder = translateString(el.placeholder);
-    }
-  });
+		/*
+		 * Save the original text only once.
+		 *
+		 * React may recreate text nodes after rendering,
+		 * so every new node gets its own original value.
+		 */
+		if (node.__i18nOriginal === undefined) {
+			node.__i18nOriginal = node.nodeValue;
+		}
+
+		const originalText = node.__i18nOriginal;
+
+		if (!originalText) return;
+
+		const trimmed = originalText.trim();
+
+		if (!trimmed) return;
+
+		const leading = originalText.match(/^\s*/)?.[0] || "";
+		const trailing = originalText.match(/\s*$/)?.[0] || "";
+
+		const translated = translateString(trimmed, language);
+
+		const newValue = leading + translated + trailing;
+
+		if (node.nodeValue !== newValue) {
+			node.nodeValue = newValue;
+		}
+	});
+
+	/*
+	 * Translate input / textarea placeholders.
+	 */
+	root.querySelectorAll("input, textarea").forEach((element) => {
+		if (!element.placeholder) return;
+
+		if (!element.dataset.i18nPlaceholderOriginal) {
+			element.dataset.i18nPlaceholderOriginal = element.placeholder;
+		}
+
+		const originalPlaceholder = element.dataset.i18nPlaceholderOriginal;
+
+		const translatedPlaceholder = translateString(
+			originalPlaceholder,
+			language,
+		);
+
+		if (element.placeholder !== translatedPlaceholder) {
+			element.placeholder = translatedPlaceholder;
+		}
+	});
 }
 
 export function LanguageProvider({ children }) {
-  const [language, setLanguage] = useState(() => localStorage.getItem("language") || "ar");
+	const [language, setLanguageState] = useState(getSavedLanguage);
 
-  useEffect(() => {
-    localStorage.setItem("language", language);
-    document.documentElement.lang = language;
-    document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+	/*
+	 * This is the only function that should change the language.
+	 */
+	function setLanguage(nextLanguage) {
+		const newLanguage =
+			nextLanguage === "en" || nextLanguage === "ar" ? nextLanguage : "ar";
 
-    // Legacy bridge: all translations still come from the centralized dictionary.
-    translateDom(document.body, language);
-    const observer = new MutationObserver(() => translateDom(document.body, language));
-    observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, [language]);
+		localStorage.setItem("language", newLanguage);
 
-  const t = (text) => language === "en" ? translateString(text) : text;
+		setLanguageState(newLanguage);
+	}
 
-  return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
-      {children}
-    </LanguageContext.Provider>
-  );
+	useEffect(() => {
+		/*
+		 * Always keep localStorage synchronized
+		 * with the current React state.
+		 */
+		localStorage.setItem("language", language);
+
+		/*
+		 * Set document language and direction.
+		 */
+		document.documentElement.lang = language;
+
+		document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+
+		/*
+		 * Translate the DOM after React has rendered.
+		 */
+		const translate = () => {
+			translateDom(document.body, language);
+		};
+
+		translate();
+
+		/*
+		 * React can render additional elements after the first pass.
+		 */
+		const observer = new MutationObserver((mutations) => {
+			const hasAddedNodes = mutations.some(
+				(mutation) =>
+					mutation.type === "childList" && mutation.addedNodes.length > 0,
+			);
+
+			if (hasAddedNodes) {
+				translate();
+			}
+		});
+
+		observer.observe(document.body, {
+			childList: true,
+			subtree: true,
+		});
+
+		return () => {
+			observer.disconnect();
+		};
+	}, [language]);
+
+	/*
+	 * Listen for language changes from another tab/window.
+	 */
+	useEffect(() => {
+		function handleStorage(event) {
+			if (event.key !== "language") return;
+
+			const newLanguage =
+				event.newValue === "en" || event.newValue === "ar" ?
+					event.newValue
+				:	"ar";
+
+			setLanguageState(newLanguage);
+		}
+
+		window.addEventListener("storage", handleStorage);
+
+		return () => {
+			window.removeEventListener("storage", handleStorage);
+		};
+	}, []);
+
+	function t(text) {
+		return translateString(text, language);
+	}
+
+	return (
+		<LanguageContext.Provider
+			value={{
+				language,
+				setLanguage,
+				t,
+			}}>
+			{children}
+		</LanguageContext.Provider>
+	);
 }
 
 export function useLanguage() {
-  return useContext(LanguageContext);
+	return useContext(LanguageContext);
 }

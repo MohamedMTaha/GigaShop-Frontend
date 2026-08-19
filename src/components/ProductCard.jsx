@@ -5,7 +5,7 @@ import { getProductImage } from "../lib/normalize";
 import { useLanguage } from "../context/LanguageContext";
 
 function formatPrice(price) {
-	return Number(price).toLocaleString(undefined, {
+	return Number(price).toLocaleString("en-EG", {
 		maximumFractionDigits: 0,
 	});
 }
@@ -37,7 +37,10 @@ export default function ProductCard({ product }) {
 	}
 
 	return (
-		<div className="product-card">
+		<Link
+			to={`/products/${product.id}`}
+			className="product-card"
+			aria-label={product.name}>
 			<div className="product-card-media">
 				{image ?
 					<img
@@ -56,9 +59,7 @@ export default function ProductCard({ product }) {
 			</div>
 
 			<div className="product-card-body">
-				<Link to={`/products/${product.id}`} className="product-card-name">
-					{product.name}
-				</Link>
+				<div className="product-card-name">{product.name}</div>
 
 				{product.categoryName && (
 					<span className="product-card-category">{product.categoryName}</span>
@@ -85,6 +86,6 @@ export default function ProductCard({ product }) {
 					{t("أضف للسلة")}
 				</button>
 			</div>
-		</div>
+		</Link>
 	);
 }

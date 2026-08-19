@@ -3,6 +3,7 @@ import { useParams, useLocation, Link } from "react-router-dom";
 import { api } from "../lib/api";
 import Spinner from "../components/Spinner";
 import { getProductImage, unwrapData } from "../lib/normalize";
+import { useLanguage } from "../context/LanguageContext";
 
 const STATUS_LABELS = {
 	pending: "Pending",
@@ -39,7 +40,10 @@ export default function OrderDetail() {
 
 	const [order, setOrder] = useState(null);
 	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState("");
+  const [error, setError] = useState("");
+
+  const { t } = useLanguage();
+
 
 	const justPlaced = location.state?.justPlaced;
 
@@ -143,8 +147,7 @@ export default function OrderDetail() {
 					</div>
 
 					<div className="cart-summary-row cart-summary-total">
-						<span>Total</span>
-
+            <span>{ t("الإجمالي")}</span>
 						<span>{formatPrice(total)} EGP</span>
 					</div>
 

@@ -29,9 +29,13 @@ function formatPrice(price) {
 
 export default function AdminOrders() {
 	const [orders, setOrders] = useState([]);
-	const [status, setStatus] = useState("");
+	const [status, setStatus] = useState(() => localStorage.getItem("order_status") || "");
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState("");
+
+  useEffect(() => {
+    localStorage.setItem("order_status", status);
+	}, [status])
 
 	async function load() {
 		setLoading(true);
@@ -151,8 +155,7 @@ export default function AdminOrders() {
 								</button>
 							)}
 
-							{["pending", "confirmed"].includes(o.orderStatus) &&
-								o.paymentStatus !== "paid" && (
+							{["pending", "confirmed"].includes(o.orderStatus)  && (
 									<button
 										className="btn btn-danger btn-sm"
 										onClick={() => action(o.id, "cancel")}>
