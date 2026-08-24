@@ -4,6 +4,15 @@ import Spinner from "../../components/Spinner";
 import { useLanguage } from "../../context/LanguageContext";
 import { unwrapList } from "../../lib/normalize";
 
+function formatShippingFee(fee, language) {
+	return Number(fee).toLocaleString(
+		language === "en" ? "en-US" : "ar-EG",
+		{
+			maximumFractionDigits: 2,
+		},
+	);
+}
+
 export default function AdminShipping() {
 	const { t, language } = useLanguage();
 
@@ -62,7 +71,7 @@ export default function AdminShipping() {
 	}
 
 	async function remove(id) {
-		if (!window.confirm(t("حذف سعر الشحن؟"))) return;
+		if (!window.confirm(t("admin.shipping.confirmDelete"))) return;
 
 		try {
 			await api.delete(`/shipping/${id}`);
@@ -70,15 +79,6 @@ export default function AdminShipping() {
 		} catch (e) {
 			setError(e.message);
 		}
-	}
-
-	function formatShippingFee(fee) {
-		return Number(fee).toLocaleString(
-			language === "en" ? "en-US" : "ar-EG",
-			{
-				maximumFractionDigits: 2,
-			},
-		);
 	}
 
 	const searchQuery = search.trim().toLowerCase();
@@ -89,7 +89,7 @@ export default function AdminShipping() {
 
 	return (
 		<div className="page container">
-			<h1 className="page-title">{t("أسعار الشحن")}</h1>
+			<h1 className="page-title">{t("admin.shipping.title")}</h1>
 
 			{error && (
 				<div className="banner banner-error">
@@ -101,7 +101,7 @@ export default function AdminShipping() {
 				className="card card-pad inline-form"
 				onSubmit={save}>
 				<div className="field">
-					<label>المحافظة</label>
+					<label>{t("admin.shipping.governorate")}</label>
 
 					<input
 						disabled={!!editing}
@@ -117,7 +117,7 @@ export default function AdminShipping() {
 				</div>
 
 				<div className="field">
-					<label>{t("سعر الشحن")}</label>
+					<label>{t("admin.shipping.shippingFee")}</label>
 
 					<input
 						type="number"
@@ -135,7 +135,7 @@ export default function AdminShipping() {
 				</div>
 
 				<button className="btn btn-primary">
-					{editing ? t("حفظ") : t("إضافة")}
+					{editing ? t("common.save") : t("common.add")}
 				</button>
 
 				{editing && (
@@ -150,7 +150,7 @@ export default function AdminShipping() {
 								shippingFee: "",
 							});
 						}}>
-						{t("إلغاء")}
+						{t("common.cancel")}
 					</button>
 				)}
 			</form>
@@ -161,12 +161,12 @@ export default function AdminShipping() {
 					maxWidth: "300px",
 					marginTop: "24px",
 				}}>
-				<label>بحث بالمحافظة</label>
+				<label>{t("admin.shipping.searchByGovernorate")}</label>
 
 				<input
 					value={search}
 					onChange={(e) => setSearch(e.target.value)}
-					placeholder="اسم المحافظة"
+					placeholder={t("admin.shipping.governoratePlaceholder")}
 				/>
 			</div>
 
@@ -179,10 +179,8 @@ export default function AdminShipping() {
 							<strong>{r.governorateName}</strong>
 
 							<small>
-								{formatShippingFee(r.shippingFee)}{" "}
-								{language === "en"
-									? "EGP"
-									: "ج.م"}
+								{formatShippingFee(r.shippingFee, language)}{" "}
+								{t("common.currency")}
 							</small>
 						</div>
 
@@ -199,13 +197,13 @@ export default function AdminShipping() {
 											r.shippingFee,
 									});
 								}}>
-								{t("تعديل")}
+								{t("common.edit")}
 							</button>
 
 							<button
 								className="btn btn-danger btn-sm"
 								onClick={() => remove(r.id)}>
-								{t("حذف")}
+								{t("common.delete")}
 							</button>
 						</div>
 					</div>
@@ -213,7 +211,7 @@ export default function AdminShipping() {
 
 				{filteredRates.length === 0 && (
 					<div className="empty-state compact">
-						لا توجد نتائج.
+						{t("admin.shipping.noRates")}
 					</div>
 				)}
 			</div>

@@ -3,9 +3,11 @@ import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import Spinner from "../../components/Spinner";
 import { unwrapList, unwrapData } from "../../lib/normalize";
+import { useLanguage } from "../../context/LanguageContext";
 import "./AdminUsers.css";
 
 export default function AdminUsers() {
+	const { t } = useLanguage();
 	const [users, setUsers] = useState([]);
 	const [email, setEmail] = useState("");
 	const [result, setResult] = useState(null);
@@ -68,18 +70,18 @@ export default function AdminUsers() {
 
 	return (
 		<div className="page container">
-			<h1 className="page-title">Users</h1>
+			<h1 className="page-title">{t("admin.users.title")}</h1>
 
 			{error && <div className="banner banner-error">{error}</div>}
 
 			<div className="card card-pad search-admin">
 				<div className="field">
-					<label>Search by email or ID</label>
+					<label>{t("admin.users.searchLabel")}</label>
 
 					<input
 						value={email}
 						onChange={(e) => setEmail(e.target.value)}
-						placeholder="user@example.com or user ID"
+						placeholder={t("admin.users.searchPlaceholder")}
 						onKeyDown={(e) => {
 							if (e.key === "Enter") {
 								search();
@@ -89,7 +91,7 @@ export default function AdminUsers() {
 				</div>
 
 				<button className="btn btn-primary" onClick={search}>
-					Search
+					{t("admin.users.searchBtn")}
 				</button>
 
 				{result && (
@@ -97,7 +99,7 @@ export default function AdminUsers() {
 						<div className="search-result-info">
 							<div className="search-result-item">
 								<span className="search-result-label">
-									ID
+									{t("common.id")}
 								</span>
 
 								<strong>{result.id}</strong>
@@ -105,7 +107,7 @@ export default function AdminUsers() {
 
 							<div className="search-result-item">
 								<span className="search-result-label">
-									Name
+									{t("admin.users.name")}
 								</span>
 
 								<strong>
@@ -115,7 +117,7 @@ export default function AdminUsers() {
 
 							<div className="search-result-item">
 								<span className="search-result-label">
-									Email
+									{t("admin.users.email")}
 								</span>
 
 								<span>{result.email}</span>
@@ -123,11 +125,11 @@ export default function AdminUsers() {
 
 							<div className="search-result-item">
 								<span className="search-result-label">
-									Role
+									{t("admin.users.role")}
 								</span>
 
 								<span className="badge">
-									{result.role}
+									{t(`common.${result.role}`) || result.role}
 								</span>
 							</div>
 						</div>
@@ -135,7 +137,7 @@ export default function AdminUsers() {
 						<Link
 							className="btn btn-ghost btn-sm"
 							to={`/admin/users/${result.id}`}>
-							Details
+							{t("common.details")}
 						</Link>
 					</div>
 				)}
@@ -147,7 +149,7 @@ export default function AdminUsers() {
 						filter === "all" ? "active" : ""
 					}`}
 					onClick={() => setFilter("all")}>
-					All
+					{t("admin.users.all")}
 				</button>
 
 				<button
@@ -155,7 +157,7 @@ export default function AdminUsers() {
 						filter === "active" ? "active" : ""
 					}`}
 					onClick={() => setFilter("active")}>
-					Active
+					{t("admin.users.active")}
 				</button>
 
 				<button
@@ -163,14 +165,14 @@ export default function AdminUsers() {
 						filter === "deleted" ? "active" : ""
 					}`}
 					onClick={() => setFilter("deleted")}>
-					Deleted
+					{t("admin.users.deleted")}
 				</button>
 			</div>
 
 			<div className="admin-list">
 				{filteredUsers.length === 0 ? (
 					<div className="card card-pad">
-						No users found.
+						{t("admin.users.noUsers")}
 					</div>
 				) : (
 					filteredUsers.map((u) => (
@@ -183,22 +185,24 @@ export default function AdminUsers() {
 								</strong>
 
 								<small>
-									ID: {u.id} — {u.email}
+									{t("common.id")}: {u.id} — {u.email}
 								</small>
 							</div>
 
-							<span className="badge">{u.role}</span>
+							<span className="badge">
+								{t(`common.${u.role}`) || u.role}
+							</span>
 
 							{u.deletedAt !== null && (
 								<span className="badge badge-deleted">
-									Deleted
+									{t("common.deleted")}
 								</span>
 							)}
 
 							<Link
 								className="btn btn-ghost btn-sm"
 								to={`/admin/users/${u.id}`}>
-								Details
+								{t("common.details")}
 							</Link>
 						</div>
 					))

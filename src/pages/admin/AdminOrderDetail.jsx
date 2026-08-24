@@ -3,21 +3,21 @@ import { useParams, Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import Spinner from "../../components/Spinner";
 import { getProductImage, unwrapData } from "../../lib/normalize";
+import { useLanguage } from "../../context/LanguageContext";
 
-const STATUS_LABELS = {
-	pending: "Pending",
-	confirmed: "Confirmed",
-	shipped: "Shipped",
-	delivered: "Delivered",
-	cancelled: "Cancelled",
-};
+function formatPrice(price, language) {
+	return Number(price).toLocaleString(language === "en" ? "en-US" : "ar-EG", {
+		minimumFractionDigits: 2,
+		maximumFractionDigits: 2,
+	});
+}
 
 export default function AdminOrderDetail() {
 	const { id } = useParams();
+	const { t, language } = useLanguage();
 	const [order, setOrder] = useState(null);
 	const [error, setError] = useState("");
 	const [actionLoading, setActionLoading] = useState(false);
-	const [paymentStatus, setPaymentStatus] = useState("");
 
 	useEffect(() => {
 		api
@@ -32,27 +32,12 @@ export default function AdminOrderDetail() {
 
 		try {
 			await api.post(`/orders/${id}/${type}`);
-
-			window.location.reload();
-		} catch (e) {
-			setError(e.message);
-			setActionLoading(false);
-		}
-	}
-
-	async function updatePaymentStatus() {
-		setError("");
-
-		try {
-			await api.patch(`/orders/${id}/payment-status`, {
-				status: paymentStatus,
-			});
-
 			const r = await api.get(`/orders/${id}`);
 			setOrder(unwrapData(r));
-			setPaymentStatus("");
 		} catch (e) {
 			setError(e.message);
+		} finally {
+			setActionLoading(false);
 		}
 	}
 
@@ -69,16 +54,16 @@ export default function AdminOrderDetail() {
 	return (
 		<div className="page container">
 			<Link to="/admin/orders" className="back-link">
-				← All Orders
+				{t("orders.backToOrders")}
 			</Link>
 
-			<h1 className="page-title">Order #{order.id}</h1>
+			<h1 className="page-title">{t("orders.orderNumber", { id: order.id })}</h1>
 
 			{error && <div className="banner banner-error">{error}</div>}
 
 			<div className="checkout-layout">
 				<div className="card card-pad">
-					<h3>Products</h3>
+					<h3>{t("orders.products")}</h3>
 
 					{(order.orderItems || []).map((item) => (
 						<div className="order-item-row" key={item.id}>
@@ -86,7 +71,7 @@ export default function AdminOrderDetail() {
 								<img src={getProductImage(item)} alt="" />
 							) : (
 								<div className="product-card-placeholder small">
-									No Image
+									{t("common.noImage")}
 								</div>
 							)}
 
@@ -94,31 +79,23 @@ export default function AdminOrderDetail() {
 								<p>{item.productName}</p>
 
 								<p className="order-row-date">
-									{Number(
-										item.priceAtPurchase,
-									).toLocaleString("en-US", {
-										minimumFractionDigits: 2,
-										maximumFractionDigits: 2,
-									})}{" "}
-									EGP × {item.quantity}
+									{formatPrice(item.priceAtPurchase, language)}{" "}
+									{t("common.currency")} × {item.quantity}
 								</p>
 							</div>
 
 							<strong>
-								{(
-									Number(item.priceAtPurchase) *
-									item.quantity
-								).toLocaleString("en-US", {
-									minimumFractionDigits: 2,
-									maximumFractionDigits: 2,
-								})}{" "}
-								EGP
+								{formatPrice(
+									Number(item.priceAtPurchase) * item.quantity,
+									language
+								)}{" "}
+								{t("common.currency")}
 							</strong>
 						</div>
 					))}
 
 					<h3 style={{ marginTop: 24 }}>
-						Shipping Information
+						{t("checkout.shippingInfo")}
 					</h3>
 
 					<p>
@@ -134,44 +111,44 @@ export default function AdminOrderDetail() {
 					<Link
 						to={`/admin/users/${order.userId}`}
 						className="btn btn-sm view-customer-btn">
-						View Customer
+						{t("admin.orders.viewCustomer")}
 					</Link>
 				</div>
 
 				<div>
 					<div className="cart-summary card card-pad">
-						<h3>Status</h3>
+						<h3>{t("common.status")}</h3>
 
 						<div className="cart-summary-row">
-							<span>Order</span>
+							<span>{t("admin.orders.orderStatus")}</span>
 							<strong>
-								{STATUS_LABELS[order.orderStatus] ||
-									order.orderStatus}
+								{t(`orders.status.${order.orderStatus}`) || order.orderStatus}
 							</strong>
 						</div>
 
 						<div className="cart-summary-row">
-							<span>Payment</span>
-							<strong>{order.paymentStatus}</strong>
+							<span>{t("admin.orders.payment")}</span>
+							<strong>
+								{t(`orders.paymentStatusLabels.${order.paymentStatus}`) || order.paymentStatus}
+							</strong>
 						</div>
 
 						<div className="cart-summary-row">
-							<span>Payment Method</span>
-							<strong>{order.paymentMethod}</strong>
+							<span>{t("admin.orders.paymentMethod")}</span>
+							<strong>
+								{t(`orders.paymentMethodLabels.${order.paymentMethod}`) || order.paymentMethod}
+							</strong>
 						</div>
 
 						<div className="cart-summary-row cart-summary-total">
-							<span>Total</span>
+							<span>{t("admin.orders.total")}</span>
 
 							<span>
-								{(
-									Number(order.subtotalAmount) +
-									Number(order.shippingFee)
-								).toLocaleString("en-US", {
-									minimumFractionDigits: 2,
-									maximumFractionDigits: 2,
-								})}{" "}
-								EGP
+								{formatPrice(
+									Number(order.subtotalAmount) + Number(order.shippingFee),
+									language
+								)}{" "}
+								{t("common.currency")}
 							</span>
 						</div>
 					</div>
@@ -189,8 +166,8 @@ export default function AdminOrderDetail() {
 									disabled={actionLoading}
 									onClick={() => action("confirm")}>
 									{actionLoading
-										? "Updating..."
-										: "Confirm"}
+										? t("admin.orders.updating")
+										: t("admin.orders.confirm")}
 								</button>
 
 								<button
@@ -198,8 +175,8 @@ export default function AdminOrderDetail() {
 									disabled={actionLoading}
 									onClick={() => action("cancel")}>
 									{actionLoading
-										? "Updating..."
-										: "Cancel"}
+										? t("admin.orders.updating")
+										: t("admin.orders.cancel")}
 								</button>
 							</>
 						)}
@@ -211,8 +188,8 @@ export default function AdminOrderDetail() {
 									disabled={actionLoading}
 									onClick={() => action("ship")}>
 									{actionLoading
-										? "Updating..."
-										: "Ship"}
+										? t("admin.orders.updating")
+										: t("admin.orders.ship")}
 								</button>
 
 								<button
@@ -220,8 +197,8 @@ export default function AdminOrderDetail() {
 									disabled={actionLoading}
 									onClick={() => action("cancel")}>
 									{actionLoading
-										? "Updating..."
-										: "Cancel"}
+										? t("admin.orders.updating")
+										: t("admin.orders.cancel")}
 								</button>
 							</>
 						)}
@@ -232,8 +209,8 @@ export default function AdminOrderDetail() {
 								disabled={actionLoading}
 								onClick={() => action("deliver")}>
 								{actionLoading
-									? "Updating..."
-									: "Deliver"}
+									? t("admin.orders.updating")
+									: t("admin.orders.deliver")}
 							</button>
 						)}
 					</div>

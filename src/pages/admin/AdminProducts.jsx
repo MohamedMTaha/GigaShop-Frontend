@@ -8,6 +8,13 @@ import {
 	getProductImage,
 } from "../../lib/normalize";
 
+function formatPrice(price, language) {
+	return Number(price).toLocaleString(language === "en" ? "en-US" : "ar-EG", {
+		minimumFractionDigits: 0,
+		maximumFractionDigits: 2,
+	});
+}
+
 const empty = {
 	name: "",
 	description: "",
@@ -17,23 +24,16 @@ const empty = {
 };
 
 export default function AdminProducts() {
-	const { t } = useLanguage();
+	const { t, language } = useLanguage();
 
-	const [searchParams, setSearchParams] =
-		useSearchParams();
+	const [searchParams, setSearchParams] = useSearchParams();
 
-	const categoryId =
-		searchParams.get("categoryId") || "";
-
-	const fromCategory =
-		searchParams.get("fromCategory") === "true";
-
-	const restoreCategoryId =
-		searchParams.get("restoreCategoryId") || "";
+	const categoryId = searchParams.get("categoryId") || "";
+	const fromCategory = searchParams.get("fromCategory") === "true";
+	const restoreCategoryId = searchParams.get("restoreCategoryId") || "";
 
 	const [products, setProducts] = useState([]);
-	const [deletedProducts, setDeletedProducts] =
-		useState([]);
+	const [deletedProducts, setDeletedProducts] = useState([]);
 	const [categories, setCategories] = useState([]);
 	const [images, setImages] = useState({});
 	const [form, setForm] = useState(empty);
@@ -45,13 +45,11 @@ export default function AdminProducts() {
 	const [message, setMessage] = useState("");
 	const [search, setSearch] = useState("");
 
-	const [expandedDescriptions, setExpandedDescriptions] =
-		useState(new Set());
+	const [expandedDescriptions, setExpandedDescriptions] = useState(new Set());
 
 	const selectedCategory =
 		categories.find(
-			(c) =>
-				String(c.id) === String(categoryId),
+			(c) => String(c.id) === String(categoryId),
 		) || null;
 
 	async function load() {
@@ -67,25 +65,17 @@ export default function AdminProducts() {
 				api.get("/products/admin?status=all", {
 					requiresAuth: true,
 				}),
-
 				api.get("/categories", {
 					requiresAuth: true,
 				}),
-
 				api.get("/categories?status=deleted", {
 					requiresAuth: true,
 				}),
 			]);
 
-			const allProducts =
-				unwrapList(productsRes);
-
-			const activeCategories =
-				unwrapList(activeCategoriesRes);
-
-			const deletedCategories =
-				unwrapList(deletedCategoriesRes);
-
+			const allProducts = unwrapList(productsRes);
+			const activeCategories = unwrapList(activeCategoriesRes);
+			const deletedCategories = unwrapList(deletedCategoriesRes);
 			const allCategories = [
 				...activeCategories,
 				...deletedCategories,
@@ -105,36 +95,23 @@ export default function AdminProducts() {
 
 			setCategories(allCategories);
 
-			const entries =
-				await Promise.all(
-					allProducts.map(
-						async (product) => {
-							try {
-								const r =
-									await api.get(
-										`/products/${product.id}/images`,
-										{
-											requiresAuth: false,
-										},
-									);
-
-								return [
-									product.id,
-									unwrapList(r),
-								];
-							} catch {
-								return [
-									product.id,
-									[],
-								];
-							}
-						},
-					),
-				);
-
-			setImages(
-				Object.fromEntries(entries),
+			const entries = await Promise.all(
+				allProducts.map(async (product) => {
+					try {
+						const r = await api.get(
+							`/products/${product.id}/images`,
+							{
+								requiresAuth: false,
+							},
+						);
+						return [product.id, unwrapList(r)];
+					} catch {
+						return [product.id, []];
+					}
+				}),
 			);
+
+			setImages(Object.fromEntries(entries));
 		} catch (err) {
 			setError(err.message);
 		} finally {
@@ -162,10 +139,7 @@ export default function AdminProducts() {
 			name: p.name || "",
 			description: p.description || "",
 			price: p.price ?? "",
-			categoryId:
-				p.categoryId ??
-				p.category_id ??
-				"",
+			categoryId: p.categoryId ?? p.category_id ?? "",
 			stock: p.stock ?? "",
 		});
 
@@ -183,23 +157,18 @@ export default function AdminProducts() {
 
 		setForm({
 			...empty,
-			categoryId:
-				fromCategory && categoryId
-					? categoryId
-					: "",
+			categoryId: fromCategory && categoryId ? categoryId : "",
 		});
 	}
 
 	function toggleDescription(productId) {
 		setExpandedDescriptions((current) => {
 			const next = new Set(current);
-
 			if (next.has(productId)) {
 				next.delete(productId);
 			} else {
 				next.add(productId);
 			}
-
 			return next;
 		});
 	}
@@ -215,74 +184,40 @@ export default function AdminProducts() {
 			let productId = editing;
 
 			if (editing) {
-				await api.patch(
-					`/products/${editing}`,
-					{
-						name: form.name,
-						description:
-							form.description,
-						price: Number(form.price),
-						categoryId:
-							Number(form.categoryId),
-					},
-				);
+				await api.patch(`/products/${editing}`, {
+					name: form.name,
+					description: form.description,
+					price: Number(form.price),
+					categoryId: Number(form.categoryId),
+				});
 
-				await api.patch(
-					`/products/${editing}/stock`,
-					{
-						stock: Number(form.stock),
-					},
-				);
+				await api.patch(`/products/${editing}/stock`, {
+					stock: Number(form.stock),
+				});
 
-				setMessage(
-					t("تم تحديث المنتج"),
-				);
+				setMessage(t("admin.products.updatedSuccess"));
 			} else {
-				const res = await api.post(
-					"/products",
-					{
-						name: form.name,
-						description:
-							form.description,
-						price: Number(form.price),
-						categoryId:
-							Number(form.categoryId),
-						stock: Number(form.stock),
-					},
-				);
+				const res = await api.post("/products", {
+					name: form.name,
+					description: form.description,
+					price: Number(form.price),
+					categoryId: Number(form.categoryId),
+					stock: Number(form.stock),
+				});
 
-				productId =
-					res.data?.id ??
-					res.id;
-
-				setMessage(
-					t("تم إنشاء المنتج"),
-				);
+				productId = res.data?.id ?? res.id;
+				setMessage(t("admin.products.createdSuccess"));
 			}
 
-			if (
-				imageFiles.length &&
-				productId
-			) {
-				const fd =
-					new FormData();
+			if (imageFiles.length && productId) {
+				const fd = new FormData();
+				imageFiles.forEach((file) => {
+					fd.append("images", file);
+				});
 
-				imageFiles.forEach(
-					(file) => {
-						fd.append(
-							"images",
-							file,
-						);
-					},
-				);
-
-				await api.post(
-					`/products/${productId}/images`,
-					fd,
-					{
-						isFormData: true,
-					},
-				);
+				await api.post(`/products/${productId}/images`, fd, {
+					isFormData: true,
+				});
 			}
 
 			reset();
@@ -295,11 +230,7 @@ export default function AdminProducts() {
 	}
 
 	async function removeProduct(id) {
-		if (
-			!window.confirm(
-				t("حذف المنتج؟"),
-			)
-		) {
+		if (!window.confirm(t("admin.products.confirmDeleteProduct"))) {
 			return;
 		}
 
@@ -307,17 +238,11 @@ export default function AdminProducts() {
 			setError("");
 			setMessage("");
 
-			await api.delete(
-				`/products/${id}`,
-				{
-					requiresAuth: true,
-				},
-			);
+			await api.delete(`/products/${id}`, {
+				requiresAuth: true,
+			});
 
-			setMessage(
-				t("تم حذف المنتج بنجاح"),
-			);
-
+			setMessage(t("admin.products.deletedSuccess"));
 			await load();
 		} catch (err) {
 			setError(err.message);
@@ -329,145 +254,84 @@ export default function AdminProducts() {
 			setError("");
 			setMessage("");
 
-			await api.patch(
-				`/products/${id}/restore`,
-				undefined,
-				{
-					requiresAuth: true,
-				},
-			);
+			await api.patch(`/products/${id}/restore`, undefined, {
+				requiresAuth: true,
+			});
 
-			setMessage(
-				t("تم استرجاع المنتج بنجاح"),
-			);
-
+			setMessage(t("admin.products.restoredSuccess"));
 			await load();
 		} catch (err) {
 			setError(err.message);
 		}
 	}
 
-	async function deleteImage(
-		productId,
-		imageId,
-	) {
-		if (
-			!window.confirm(
-				t("حذف الصورة؟"),
-			)
-		) {
+	async function deleteImage(productId, imageId) {
+		if (!window.confirm(t("admin.products.confirmDeleteImage"))) {
 			return;
 		}
 
 		try {
-			await api.delete(
-				`/products/${productId}/images/${imageId}`,
-			);
+			await api.delete(`/products/${productId}/images/${imageId}`);
 
-			const r =
-				await api.get(
-					`/products/${productId}/images`,
-					{
-						requiresAuth: false,
-					},
-				);
+			const r = await api.get(`/products/${productId}/images`, {
+				requiresAuth: false,
+			});
 
 			setImages((x) => ({
 				...x,
-				[productId]:
-					unwrapList(r),
+				[productId]: unwrapList(r),
 			}));
 		} catch (err) {
 			setError(err.message);
 		}
 	}
 
-	async function replaceImages(
-		productId,
-		files,
-	) {
-		if (!files?.length) {
-			return;
-		}
+	async function replaceImages(productId, files) {
+		if (!files?.length) return;
 
 		const fd = new FormData();
-
-		Array.from(files).forEach(
-			(file) => {
-				fd.append(
-					"images",
-					file,
-				);
-			},
-		);
+		Array.from(files).forEach((file) => {
+			fd.append("images", file);
+		});
 
 		try {
-			await api.patch(
-				`/products/${productId}/images`,
-				fd,
-				{
-					isFormData: true,
-				},
-			);
+			await api.patch(`/products/${productId}/images`, fd, {
+				isFormData: true,
+			});
 
-			const r =
-				await api.get(
-					`/products/${productId}/images`,
-					{
-						requiresAuth: false,
-					},
-				);
+			const r = await api.get(`/products/${productId}/images`, {
+				requiresAuth: false,
+			});
 
 			setImages((x) => ({
 				...x,
-				[productId]:
-					unwrapList(r),
+				[productId]: unwrapList(r),
 			}));
 		} catch (err) {
 			setError(err.message);
 		}
 	}
 
-	async function addImages(
-		productId,
-		files,
-	) {
-		if (!files?.length) {
-			return;
-		}
+	async function addImages(productId, files) {
+		if (!files?.length) return;
 
 		const fd = new FormData();
-
-		Array.from(files).forEach(
-			(file) => {
-				fd.append(
-					"images",
-					file,
-				);
-			},
-		);
+		Array.from(files).forEach((file) => {
+			fd.append("images", file);
+		});
 
 		try {
-			await api.post(
-				`/products/${productId}/images`,
-				fd,
-				{
-					isFormData: true,
-				},
-			);
+			await api.post(`/products/${productId}/images`, fd, {
+				isFormData: true,
+			});
 
-			const r =
-				await api.get(
-					`/products/${productId}/images`,
-					{
-						requiresAuth: false,
-					},
-				);
+			const r = await api.get(`/products/${productId}/images`, {
+				requiresAuth: false,
+			});
 
 			setImages((x) => ({
 				...x,
-				[productId]:
-					unwrapList(r),
+				[productId]: unwrapList(r),
 			}));
 		} catch (err) {
 			setError(err.message);
@@ -475,147 +339,69 @@ export default function AdminProducts() {
 	}
 
 	function handleCategoryChange(value) {
-		const params =
-			new URLSearchParams(
-				searchParams,
-			);
-
+		const params = new URLSearchParams(searchParams);
 		if (value) {
-			params.set(
-				"categoryId",
-				value,
-			);
+			params.set("categoryId", value);
 		} else {
-			params.delete(
-				"categoryId",
-			);
+			params.delete("categoryId");
 		}
-
-		params.delete(
-			"fromCategory",
-		);
-
+		params.delete("fromCategory");
 		setSearchParams(params);
 	}
 
-	function handleRestoreCategoryChange(
-		value,
-	) {
-		const params =
-			new URLSearchParams(
-				searchParams,
-			);
-
+	function handleRestoreCategoryChange(value) {
+		const params = new URLSearchParams(searchParams);
 		if (value) {
-			params.set(
-				"restoreCategoryId",
-				value,
-			);
+			params.set("restoreCategoryId", value);
 		} else {
-			params.delete(
-				"restoreCategoryId",
-			);
+			params.delete("restoreCategoryId");
 		}
-
 		setSearchParams(params);
 	}
 
 	const getCategory = (product) => {
-		const id =
-			product.categoryId ??
-			product.category_id;
-
+		const id = product.categoryId ?? product.category_id;
 		return (
 			categories.find(
-				(category) =>
-					String(category.id) ===
-					String(id),
+				(category) => String(category.id) === String(id),
 			) || null
 		);
 	};
 
-	/*
-	 * Search:
-	 * - By product ID: exact match.
-	 * - By product name: case-insensitive.
-	 * - Applies to both active and deleted products.
-	 */
 	const matchesSearch = (product) => {
 		const query = search.trim();
-
-		if (!query) {
-			return true;
-		}
-
-		if (String(product.id) === query) {
-			return true;
-		}
-
+		if (!query) return true;
+		if (String(product.id) === query) return true;
 		return String(product.name || "")
 			.toLowerCase()
 			.includes(query.toLowerCase());
 	};
 
-	const activeProducts =
-		products.filter(
-			(product) => {
-				if (!matchesSearch(product)) {
-					return false;
-				}
-
-				if (!categoryId) {
-					return true;
-				}
-
-				return (
-					String(
-						product.categoryId ??
-							product.category_id,
-					) ===
-					String(categoryId)
-				);
-			},
+	const activeProducts = products.filter((product) => {
+		if (!matchesSearch(product)) return false;
+		if (!categoryId) return true;
+		return (
+			String(product.categoryId ?? product.category_id) ===
+			String(categoryId)
 		);
+	});
 
-	const filteredDeletedProducts =
-		deletedProducts.filter(
-			(product) => {
-				if (!matchesSearch(product)) {
-					return false;
-				}
-
-				if (
-					fromCategory &&
-					categoryId
-				) {
-					return (
-						String(
-							product.categoryId ??
-								product.category_id,
-						) ===
-						String(categoryId)
-					);
-				}
-
-				if (!restoreCategoryId) {
-					return true;
-				}
-
-				return (
-					String(
-						product.categoryId ??
-							product.category_id,
-					) ===
-					String(
-						restoreCategoryId,
-					)
-				);
-			},
+	const filteredDeletedProducts = deletedProducts.filter((product) => {
+		if (!matchesSearch(product)) return false;
+		if (fromCategory && categoryId) {
+			return (
+				String(product.categoryId ?? product.category_id) ===
+				String(categoryId)
+			);
+		}
+		if (!restoreCategoryId) return true;
+		return (
+			String(product.categoryId ?? product.category_id) ===
+			String(restoreCategoryId)
 		);
+	});
 
-	if (loading) {
-		return <Spinner />;
-	}
+	if (loading) return <Spinner />;
 
 	return (
 		<div className="page container">
@@ -623,60 +409,41 @@ export default function AdminProducts() {
 				<div>
 					<h1 className="page-title">
 						{editing
-							? t("تعديل المنتج")
-							: t("إدارة المنتجات")}
+							? t("admin.products.editProduct")
+							: t("admin.products.management")}
 					</h1>
 
-					{fromCategory &&
-						selectedCategory && (
-							<p className="auth-sub">
-								{t("التصنيف")}:{" "}
-								<strong>
-									{
-										selectedCategory.name
-									}
-								</strong>
-							</p>
-						)}
+					{fromCategory && selectedCategory && (
+						<p className="auth-sub">
+							{t("admin.products.category")}:{" "}
+							<strong>{selectedCategory.name}</strong>
+						</p>
+					)}
 				</div>
 
 				{editing && (
-					<button
-						className="btn btn-ghost"
-						onClick={reset}
-					>
-						{t("إلغاء التعديل")}
+					<button className="btn btn-ghost" onClick={reset}>
+						{t("admin.products.cancelEdit")}
 					</button>
 				)}
 			</div>
 
-			{error && (
-				<div className="banner banner-error">
-					{error}
-				</div>
-			)}
+			{error && <div className="banner banner-error">{error}</div>}
 
 			{message && (
-				<div className="banner banner-success">
-					{message}
-				</div>
+				<div className="banner banner-success">{message}</div>
 			)}
 
-			<form
-				className="card card-pad admin-form"
-				onSubmit={save}
-			>
+			<form className="card card-pad admin-form" onSubmit={save}>
 				<h3>
 					{editing
-						? t("بيانات المنتج")
-						: t("إضافة منتج جديد")}
+						? t("admin.products.productDetails")
+						: t("admin.products.addNewProduct")}
 				</h3>
 
 				<div className="form-row">
 					<div className="field">
-						<label>
-							{t("اسم المنتج")}
-						</label>
+						<label>{t("admin.products.productName")}</label>
 
 						<input
 							required
@@ -691,41 +458,25 @@ export default function AdminProducts() {
 					</div>
 
 					<div className="field">
-						<label>
-							{t("التصنيف")}
-						</label>
+						<label>{t("admin.products.category")}</label>
 
 						<select
 							required
-							value={
-								form.categoryId
-							}
-							disabled={
-								fromCategory &&
-								!editing
-							}
+							value={form.categoryId}
+							disabled={fromCategory && !editing}
 							onChange={(e) =>
 								setForm({
 									...form,
-									categoryId:
-										e.target.value,
+									categoryId: e.target.value,
 								})
 							}
 						>
-							<option value="">
-								{t("اختر التصنيف")}
-							</option>
+							<option value="">{t("admin.products.chooseCategory")}</option>
 
 							{categories
-								.filter(
-									(c) =>
-										!c.deletedAt,
-								)
+								.filter((c) => !c.deletedAt)
 								.map((c) => (
-									<option
-										key={c.id}
-										value={c.id}
-									>
+									<option key={c.id} value={c.id}>
 										{c.name}
 									</option>
 								))}
@@ -734,7 +485,7 @@ export default function AdminProducts() {
 				</div>
 
 				<div className="field">
-					<label>{t("الوصف")}</label>
+					<label>{t("admin.products.description")}</label>
 
 					<textarea
 						required
@@ -743,8 +494,7 @@ export default function AdminProducts() {
 						onChange={(e) =>
 							setForm({
 								...form,
-								description:
-									e.target.value,
+								description: e.target.value,
 							})
 						}
 					/>
@@ -752,7 +502,7 @@ export default function AdminProducts() {
 
 				<div className="form-row">
 					<div className="field">
-						<label>{t("السعر")}</label>
+						<label>{t("admin.products.price")}</label>
 
 						<input
 							type="number"
@@ -770,9 +520,7 @@ export default function AdminProducts() {
 					</div>
 
 					<div className="field">
-						<label>
-							{t("المخزون")}
-						</label>
+						<label>{t("admin.products.stock")}</label>
 
 						<input
 							className="stock-input"
@@ -792,12 +540,8 @@ export default function AdminProducts() {
 
 				<div className="field">
 					<label>
-						{t("صور المنتج")}{" "}
-						{editing
-							? t(
-									"(اختياري لإضافة صور)",
-								)
-							: ""}
+						{t("admin.products.productImages")}{" "}
+						{editing ? t("admin.products.optionalAddImages") : ""}
 					</label>
 
 					<input
@@ -805,29 +549,20 @@ export default function AdminProducts() {
 						accept="image/*"
 						multiple
 						onChange={(e) =>
-							setImageFiles(
-								Array.from(
-									e.target.files ||
-										[],
-								),
-							)
+							setImageFiles(Array.from(e.target.files || []))
 						}
 					/>
 				</div>
 
-				<button
-					className="btn btn-primary"
-					disabled={busy}
-				>
+				<button className="btn btn-primary" disabled={busy}>
 					{busy
-						? t("جاري الحفظ...")
+						? t("common.saving")
 						: editing
-							? t("حفظ التعديلات")
-							: t("إضافة المنتج")}
+							? t("common.saveChanges")
+							: t("admin.products.addNewProduct")}
 				</button>
 			</form>
 
-			{/* Search applies to both active and deleted products */}
 			<div
 				className="field"
 				style={{
@@ -836,255 +571,161 @@ export default function AdminProducts() {
 					maxWidth: 420,
 				}}
 			>
-				<label>
-					{t("البحث عن منتج")}
-				</label>
+				<label>{t("admin.products.searchLabel")}</label>
 
 				<input
 					type="text"
 					value={search}
-					onChange={(e) =>
-						setSearch(e.target.value)
-					}
-					placeholder={t(
-						"ابحث بالاسم أو ID",
-					)}
+					onChange={(e) => setSearch(e.target.value)}
+					placeholder={t("admin.products.searchPlaceholder")}
 				/>
 			</div>
 
 			<div className="card card-pad restore-product-box">
 				<div className="admin-topbar">
 					<div>
-						<h3>
-							{t(
-								"استرجاع المنتجات المحذوفة",
-							)}
-						</h3>
+						<h3>{t("admin.products.restoreDeleted")}</h3>
 
-						{fromCategory &&
-							selectedCategory && (
-								<p className="auth-sub">
-									{t("التصنيف")}:{" "}
-									<strong>
-										{
-											selectedCategory.name
-										}
-									</strong>
-								</p>
-							)}
+						{fromCategory && selectedCategory && (
+							<p className="auth-sub">
+								{t("admin.products.category")}:{" "}
+								<strong>{selectedCategory.name}</strong>
+							</p>
+						)}
 					</div>
 
 					{!fromCategory && (
 						<div className="field">
-							<label>
-								{t("التصنيف")}
-							</label>
+							<label>{t("admin.products.category")}</label>
 
 							<select
-								value={
-									restoreCategoryId
-								}
+								value={restoreCategoryId}
 								onChange={(e) =>
-									handleRestoreCategoryChange(
-										e.target.value,
-									)
+									handleRestoreCategoryChange(e.target.value)
 								}
 							>
-								<option value="">
-									{t("كل التصنيفات")}
-								</option>
+								<option value="">{t("admin.products.allCategories")}</option>
 
-								{categories.map(
-									(c) => (
-										<option
-											key={
-												c.id
-											}
-											value={
-												c.id
-											}
-										>
-											{c.name}
-											{c.deletedAt
-												? ` — ${t(
-														"محذوف",
-													)}`
-												: ""}
-										</option>
-									),
-								)}
+								{categories.map((c) => (
+									<option key={c.id} value={c.id}>
+										{c.name}
+										{c.deletedAt ? ` — ${t("common.deleted")}` : ""}
+									</option>
+								))}
 							</select>
 						</div>
 					)}
 				</div>
 
-				{filteredDeletedProducts.length ===
-				0 ? (
+				{filteredDeletedProducts.length === 0 ? (
 					<p className="auth-sub">
 						{search.trim()
-							? t(
-									"لا توجد منتجات محذوفة تطابق البحث.",
-								)
-							: fromCategory &&
-								selectedCategory
-								? t(
-										"لا توجد منتجات محذوفة في هذا التصنيف.",
-									)
-								: restoreCategoryId
-									? t(
-											"لا توجد منتجات محذوفة في هذا التصنيف.",
-										)
-									: t(
-											"لا توجد منتجات محذوفة.",
-										)}
+							? t("admin.products.noProductsMatching")
+							: fromCategory || restoreCategoryId
+								? t("admin.products.noDeletedInCategory")
+								: t("admin.products.noDeletedProducts")}
 					</p>
 				) : (
 					<div className="admin-product-list">
-						{filteredDeletedProducts.map(
-							(p) => {
-								const category =
-									getCategory(p);
+						{filteredDeletedProducts.map((p) => {
+							const category = getCategory(p);
+							const isDescriptionExpanded =
+								expandedDescriptions.has(p.id);
 
-								const isDescriptionExpanded =
-									expandedDescriptions.has(
-										p.id,
-									);
+							return (
+								<div
+									className="card admin-product-card"
+									key={p.id}
+								>
+									<div className="admin-product-main">
+										<Link
+											to={`/products/${p.id}`}
+											className="admin-product-name"
+										>
+											<strong>{p.name}</strong>
+										</Link>
 
-								return (
-									<div
-										className="card admin-product-card"
-										key={p.id}
-									>
-										<div className="admin-product-main">
-											<Link
-												to={`/products/${p.id}`}
-												className="admin-product-name"
+										<div className="admin-product-meta restore-meta">
+											<span className="product-meta-info">
+												{t("common.id")}: {p.id}
+											</span>
+
+											<span className="product-meta-info">
+												{t("admin.products.category")}:{" "}
+												{category?.name ||
+													t("admin.products.uncategorized")}
+											</span>
+
+											<span className="product-status deleted">
+												{t("admin.products.productStatus")}:{" "}
+												{t("common.deleted")}
+											</span>
+
+											<span
+												className={`category-status ${
+													category?.deletedAt
+														? "deleted"
+														: "active"
+												}`}
 											>
+												{t("admin.products.categoryStatus")}:{" "}
+												{category?.deletedAt
+													? t("common.deleted")
+													: t("common.active")}
+											</span>
+
+											<span className="product-price">
+												{t("admin.products.price")}:{" "}
 												<strong>
-													{p.name}
+													{formatPrice(p.price, language)}{" "}
+													{t("common.currency")}
 												</strong>
-											</Link>
+											</span>
 
-											<div className="admin-product-meta restore-meta">
-												<span className="product-meta-info">
-													{t("ID")}:{" "}
-													{p.id}
-												</span>
+											<span className="product-meta-info">
+												{t("admin.products.stock")}: {p.stock}
+											</span>
+										</div>
 
-												<span className="product-meta-info">
-													{t(
-														"Category",
-													)}
-													:{" "}
-													{category?.name ||
-														t(
-															"بدون تصنيف",
-														)}
-												</span>
+										<div className="admin-product-description-wrapper">
+											<p
+												className={`admin-product-description ${
+													isDescriptionExpanded
+														? "expanded"
+														: ""
+												}`}
+											>
+												{p.description}
+											</p>
 
-												<span className="product-status deleted">
-													{t(
-														"حالة المنتج",
-													)}
-													:{" "}
-													{t(
-														"محذوف",
-													)}
-												</span>
+											<button
+												type="button"
+												className="description-toggle"
+												onClick={() =>
+													toggleDescription(p.id)
+												}
+											>
+												{isDescriptionExpanded
+													? t("admin.products.showLess")
+													: t("admin.products.showMore")}
+											</button>
+										</div>
 
-												<span
-													className={`category-status ${
-														category?.deletedAt
-															? "deleted"
-															: "active"
-													}`}
-												>
-													{t(
-														"حالة التصنيف",
-													)}
-													:{" "}
-													{category?.deletedAt
-														? t(
-																"محذوف",
-															)
-														: t(
-																"Active",
-															)}
-												</span>
-
-												<span className="product-price">
-													{t("Price")}:{" "}
-													<strong>
-														{Number(
-															p.price,
-														).toLocaleString(
-															"en-EG",
-														)}{" "}
-														EGP
-													</strong>
-												</span>
-
-												<span className="product-meta-info">
-													{t(
-														"المخزون",
-													)}
-													:{" "}
-													{p.stock}
-												</span>
-											</div>
-
-											<div className="admin-product-description-wrapper">
-												<p
-													className={`admin-product-description ${
-														isDescriptionExpanded
-															? "expanded"
-															: ""
-													}`}
-												>
-													{
-														p.description
-													}
-												</p>
-
-												<button
-													type="button"
-													className="description-toggle"
-													onClick={() =>
-														toggleDescription(
-															p.id,
-														)
-													}
-												>
-													{isDescriptionExpanded
-														? t(
-																"عرض أقل",
-															)
-														: t(
-																"عرض المزيد",
-															)}
-												</button>
-											</div>
-
-											<div className="admin-actions">
-												<button
-													type="button"
-													className="btn btn-outline btn-sm"
-													onClick={() =>
-														restoreProduct(
-															p.id,
-														)
-													}
-												>
-													{t(
-														"استرجاع",
-													)}
-												</button>
-											</div>
+										<div className="admin-actions">
+											<button
+												type="button"
+												className="btn btn-outline btn-sm"
+												onClick={() =>
+													restoreProduct(p.id)
+												}
+											>
+												{t("common.restore")}
+											</button>
 										</div>
 									</div>
-								);
-							},
-						)}
+								</div>
+							);
+						})}
 					</div>
 				)}
 			</div>
@@ -1092,58 +733,34 @@ export default function AdminProducts() {
 			<div className="admin-section">
 				<div className="admin-topbar">
 					<div>
-						<h2>{t("المنتجات")}</h2>
+						<h2>{t("admin.products.activeProducts")}</h2>
 
-						{fromCategory &&
-							selectedCategory && (
-								<p className="auth-sub">
-									{t("التصنيف")}:{" "}
-									<strong>
-										{
-											selectedCategory.name
-										}
-									</strong>
-								</p>
-							)}
+						{fromCategory && selectedCategory && (
+							<p className="auth-sub">
+								{t("admin.products.category")}:{" "}
+								<strong>{selectedCategory.name}</strong>
+							</p>
+						)}
 					</div>
 
 					{!fromCategory && (
 						<div className="field">
-							<label>
-								{t("التصنيف")}
-							</label>
+							<label>{t("admin.products.category")}</label>
 
 							<select
 								value={categoryId}
 								onChange={(e) =>
-									handleCategoryChange(
-										e.target.value,
-									)
+									handleCategoryChange(e.target.value)
 								}
 							>
-								<option value="">
-									{t("كل التصنيفات")}
-								</option>
+								<option value="">{t("admin.products.allCategories")}</option>
 
-								{categories.map(
-									(c) => (
-										<option
-											key={
-												c.id
-											}
-											value={
-												c.id
-											}
-										>
-											{c.name}
-											{c.deletedAt
-												? ` — ${t(
-														"محذوف",
-													)}`
-												: ""}
-										</option>
-									),
-								)}
+								{categories.map((c) => (
+									<option key={c.id} value={c.id}>
+										{c.name}
+										{c.deletedAt ? ` — ${t("common.deleted")}` : ""}
+									</option>
+								))}
 							</select>
 						</div>
 					)}
@@ -1153,22 +770,15 @@ export default function AdminProducts() {
 					{activeProducts.length === 0 ? (
 						<p className="auth-sub">
 							{search.trim()
-								? t(
-										"لا توجد منتجات تطابق البحث.",
-									)
-								: t(
-										"لا توجد منتجات.",
-									)}
+								? t("admin.products.noProductsMatching")
+								: t("admin.products.noProducts")}
 						</p>
 					) : (
 						activeProducts.map((p) => {
-							const category =
-								getCategory(p);
-
-							const categoryDeleted =
-								Boolean(
-									category?.deletedAt,
-								);
+							const category = getCategory(p);
+							const categoryDeleted = Boolean(
+								category?.deletedAt,
+							);
 
 							return (
 								<div
@@ -1181,17 +791,13 @@ export default function AdminProducts() {
 										) ? (
 											<img
 												src={getProductImage(
-													images[
-														p.id
-													][0],
+													images[p.id][0],
 												)}
 												alt={p.name}
 											/>
 										) : (
 											<div className="product-card-placeholder">
-												{t(
-													"لا صورة",
-												)}
+												{t("common.noImage")}
 											</div>
 										)}
 									</div>
@@ -1201,36 +807,23 @@ export default function AdminProducts() {
 											to={`/products/${p.id}`}
 											className="admin-product-name"
 										>
-											<strong>
-												{p.name}
-											</strong>
+											<strong>{p.name}</strong>
 										</Link>
 
 										<div className="admin-product-meta active-meta">
 											<span className="product-meta-info">
-												{t("ID")}:{" "}
-												{p.id}
+												{t("common.id")}: {p.id}
 											</span>
 
 											<span className="product-meta-info">
-												{t(
-													"Category",
-												)}
-												:{" "}
+												{t("admin.products.category")}:{" "}
 												{category?.name ||
-													t(
-														"بدون تصنيف",
-													)}
+													t("admin.products.uncategorized")}
 											</span>
 
 											<span className="product-status active">
-												{t(
-													"حالة المنتج",
-												)}
-												:{" "}
-												{t(
-													"Active",
-												)}
+												{t("admin.products.productStatus")}:{" "}
+												{t("common.active")}
 											</span>
 
 											<span
@@ -1240,43 +833,27 @@ export default function AdminProducts() {
 														: "active"
 												}`}
 											>
-												{t(
-													"حالة التصنيف",
-												)}
-												:{" "}
+												{t("admin.products.categoryStatus")}:{" "}
 												{categoryDeleted
-													? t(
-															"محذوف",
-														)
-													: t(
-															"Active",
-														)}
+													? t("common.deleted")
+													: t("common.active")}
 											</span>
 
 											<span className="product-price">
-												{t("Price")}:{" "}
+												{t("admin.products.price")}:{" "}
 												<strong>
-													{Number(
-														p.price,
-													).toLocaleString(
-														"en-EG",
-													)}{" "}
-													EGP
+													{formatPrice(p.price, language)}{" "}
+													{t("common.currency")}
 												</strong>
 											</span>
 
 											<span className="product-meta-info">
-												{t(
-													"المخزون",
-												)}
-												: {p.stock}
+												{t("admin.products.stock")}: {p.stock}
 											</span>
 										</div>
 
 										<p className="admin-product-description">
-											{
-												p.description
-											}
+											{p.description}
 										</p>
 
 										<div className="admin-actions">
@@ -1284,34 +861,24 @@ export default function AdminProducts() {
 												type="button"
 												className="btn btn-outline btn-sm"
 												onClick={() =>
-													startEdit(
-														p,
-													)
+													startEdit(p)
 												}
 											>
-												{t(
-													"تعديل",
-												)}
+												{t("common.edit")}
 											</button>
 
 											<button
 												type="button"
 												className="btn btn-danger btn-sm"
 												onClick={() =>
-													removeProduct(
-														p.id,
-													)
+													removeProduct(p.id)
 												}
 											>
-												{t(
-													"حذف",
-												)}
+												{t("common.delete")}
 											</button>
 
 											<label className="btn btn-ghost btn-sm file-button">
-												{t(
-													"إضافة صور",
-												)}
+												{t("admin.products.addImages")}
 
 												<input
 													hidden
@@ -1321,18 +888,14 @@ export default function AdminProducts() {
 													onChange={(e) =>
 														addImages(
 															p.id,
-															e
-																.target
-																.files,
+															e.target.files,
 														)
 													}
 												/>
 											</label>
 
 											<label className="btn btn-ghost btn-sm file-button">
-												{t(
-													"استبدال الصور",
-												)}
+												{t("admin.products.replaceImages")}
 
 												<input
 													hidden
@@ -1342,9 +905,7 @@ export default function AdminProducts() {
 													onChange={(e) =>
 														replaceImages(
 															p.id,
-															e
-																.target
-																.files,
+															e.target.files,
 														)
 													}
 												/>
@@ -1352,40 +913,30 @@ export default function AdminProducts() {
 										</div>
 
 										<div className="image-manager">
-											{(
-												images[
-													p.id
-												] || []
-											).map(
-												(img) => (
-													<div
-														className="image-manager-item"
-														key={
-															img.id
+											{(images[p.id] || []).map((img) => (
+												<div
+													className="image-manager-item"
+													key={img.id}
+												>
+													<img
+														src={getProductImage(img)}
+														alt=""
+													/>
+
+													<button
+														type="button"
+														className="image-delete"
+														onClick={() =>
+															deleteImage(
+																p.id,
+																img.id,
+															)
 														}
 													>
-														<img
-															src={getProductImage(
-																img,
-															)}
-															alt=""
-														/>
-
-														<button
-															type="button"
-															className="image-delete"
-															onClick={() =>
-																deleteImage(
-																	p.id,
-																	img.id,
-																)
-															}
-														>
-															×
-														</button>
-													</div>
-												),
-											)}
+														×
+													</button>
+												</div>
+											))}
 										</div>
 									</div>
 								</div>

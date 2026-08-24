@@ -30,55 +30,62 @@ export default function Navbar() {
 	return (
 		<header className="navbar">
 			<div className="container navbar-inner">
-				<Link to="/" className="navbar-logo">{t("GigaShop")}</Link>
+				<Link to="/" className="navbar-logo">{t("common.appName")}</Link>
 
 				<form className="navbar-search" onSubmit={handleSearch}>
 					<input
 						type="text"
-						placeholder={t("ابحث عن منتج...")}
+						placeholder={t("nav.searchPlaceholder")}
 						value={search}
 						onChange={(e) => setSearch(e.target.value)}
 					/>
-					<button type="submit" aria-label={t("بحث")}>🔍</button>
+					<button type="submit" aria-label={t("nav.searchAria")}>🔍</button>
 				</form>
 
 				<nav className="navbar-actions">
-					<Link to="/" className="navbar-link">{t("المتجر")}</Link>
-					<Link to="/categories" className="navbar-link">{t("التصنيفات")}</Link>
+					<Link to="/" className="navbar-link">{t("nav.shop")}</Link>
+					<Link to="/categories" className="navbar-link">{t("nav.categories")}</Link>
 
-					{user && <Link to="/orders" className="navbar-link">{t("طلباتي")}</Link>}
+					{user && <Link to="/orders" className="navbar-link">{t("nav.myOrders")}</Link>}
 
 					{isAdmin && (
-						<Link to="/admin" className="navbar-link">{t("لوحة التحكم")}</Link>
+						<Link to="/admin" className="navbar-link">{t("nav.dashboard")}</Link>
 					)}
 
 					{user && (
-						<Link to="/profile" className="navbar-link">{t("حسابي")}</Link>
+						<Link to="/profile" className="navbar-link">{t("nav.profile")}</Link>
 					)}
 
-					<Link to="/cart" className="navbar-cart">
+					<Link to="/cart" className="navbar-cart" aria-label={t("cart.title")}>
 						🛍️
 						{itemCount > 0 && <span className="navbar-cart-badge">{itemCount}</span>}
 					</Link>
 
-					<button type="button" className="language-toggle" onClick={() => setLanguage(language === "ar" ? "en" : "ar")} title="Language">{language === "ar" ? "EN" : t("ع")}</button>
+					<button
+						type="button"
+						className="language-toggle"
+						onClick={() => setLanguage(language === "ar" ? "en" : "ar")}
+						title={t("nav.language")}
+					>
+						{language === "ar" ? "EN" : "ع"}
+					</button>
 
 					<button
 						type="button"
 						className="theme-toggle"
 						onClick={() => setDark((v) => !v)}
-						title={dark ? t("الوضع الفاتح") : t("الوضع الداكن")}
+						title={dark ? t("nav.lightMode") : t("nav.darkMode")}
 					>
 						{dark ? "☀️" : "🌙"}
 					</button>
 
 					{user ? (
 						<div className="navbar-user">
-							<span>{t("مرحبًا،")} {user.firstName} {user.lastName}</span>
-							<button className="btn btn-ghost btn-sm" onClick={handleLogout}>{t("خروج")}</button>
+							<span>{t("nav.greeting", { name: `${user.firstName} ${user.lastName}` })}</span>
+							<button className="btn btn-ghost btn-sm" onClick={handleLogout}>{t("nav.logout")}</button>
 						</div>
 					) : (
-						<Link to="/login" className="btn btn-primary btn-sm">{t("تسجيل الدخول")}</Link>
+						<Link to="/login" className="btn btn-primary btn-sm">{t("nav.login")}</Link>
 					)}
 				</nav>
 			</div>

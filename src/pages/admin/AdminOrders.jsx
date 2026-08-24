@@ -3,31 +3,33 @@ import { Link } from "react-router-dom";
 import Spinner from "../../components/Spinner";
 import { api } from "../../lib/api";
 import { unwrapList } from "../../lib/normalize";
+import { useLanguage } from "../../context/LanguageContext";
 
-const labels = {
-	pending: "Pending",
-	confirmed: "Confirmed",
-	shipped: "Shipped",
-	delivered: "Delivered",
-	cancelled: "Cancelled",
-};
+const STATUS_KEYS = [
+	"pending",
+	"confirmed",
+	"shipped",
+	"delivered",
+	"cancelled",
+];
 
-function formatDate(date) {
-	return new Date(date).toLocaleDateString("en-US", {
+function formatDate(date, language) {
+	return new Date(date).toLocaleDateString(language === "en" ? "en-US" : "ar-EG", {
 		year: "numeric",
 		month: "short",
 		day: "numeric",
 	});
 }
 
-function formatPrice(price) {
-	return Number(price).toLocaleString("en-US", {
+function formatPrice(price, language) {
+	return Number(price).toLocaleString(language === "en" ? "en-US" : "ar-EG", {
 		minimumFractionDigits: 0,
 		maximumFractionDigits: 2,
 	});
 }
 
 export default function AdminOrders() {
+	const { t, language } = useLanguage();
 	const [orders, setOrders] = useState([]);
 	const [governorates, setGovernorates] = useState([]);
 
@@ -44,7 +46,6 @@ export default function AdminOrders() {
 	);
 
 	const [search, setSearch] = useState("");
-
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState("");
 
@@ -89,7 +90,6 @@ export default function AdminOrders() {
 
 		try {
 			const res = await api.get("/orders");
-
 			setOrders(unwrapList(res));
 		} catch (err) {
 			setError(err.message);
@@ -142,14 +142,14 @@ export default function AdminOrders() {
 
 	return (
 		<div className="page container">
-			<h1 className="page-title">Order Management</h1>
+			<h1 className="page-title">{t("admin.orders.title")}</h1>
 
 			{error && <div className="banner banner-error">{error}</div>}
 
 			<div className="search-row">
 				<input
 					type="text"
-					placeholder="Search by order number..."
+					placeholder={t("admin.orders.searchPlaceholder")}
 					value={search}
 					onChange={(e) => setSearch(e.target.value)}
 				/>
@@ -160,10 +160,10 @@ export default function AdminOrders() {
 					type="button"
 					className={`pill ${!status ? "pill-active" : ""}`}
 					onClick={() => setStatus("")}>
-					All Statuses
+					{t("admin.orders.allStatuses")}
 				</button>
 
-				{Object.keys(labels).map((s) => (
+				{STATUS_KEYS.map((s) => (
 					<button
 						type="button"
 						key={s}
@@ -171,7 +171,7 @@ export default function AdminOrders() {
 							status === s ? "pill-active" : ""
 						}`}
 						onClick={() => setStatus(s)}>
-						{labels[s]}
+						{t(`orders.status.${s}`)}
 					</button>
 				))}
 			</div>
@@ -182,7 +182,7 @@ export default function AdminOrders() {
 						!governorate ? "pill-active" : ""
 					}`}
 					onClick={() => setGovernorate("")}>
-					All Governorates
+					{t("admin.orders.allGovernorates")}
 				</button>
 
 				{governorates.map((rate) => (
@@ -207,7 +207,7 @@ export default function AdminOrders() {
 						!paymentMethod ? "pill-active" : ""
 					}`}
 					onClick={() => setPaymentMethod("")}>
-					All Payment Methods
+					{t("admin.orders.allPaymentMethods")}
 				</button>
 
 				<button
@@ -217,7 +217,7 @@ export default function AdminOrders() {
 							: ""
 					}`}
 					onClick={() => setPaymentMethod("cash")}>
-					Cash
+					{t("common.cash")}
 				</button>
 
 				<button
@@ -227,102 +227,105 @@ export default function AdminOrders() {
 							: ""
 					}`}
 					onClick={() => setPaymentMethod("card")}>
-					Card
+					{t("common.card")}
 				</button>
 			</div>
 
 			<div className="admin-list">
-				{filteredOrders.map((o) => (
-					<div
-						className="card admin-list-row order-admin-row"
-						key={o.id}>
-						<div>
-							<strong>Order #{o.id}</strong>
-
-							<small>
-								Customer #{o.userId} —{" "}
-								{formatDate(o.createdAt)}
-							</small>
-						</div>
-
-						<span
-							className={`badge badge-status-${o.orderStatus}`}>
-							{labels[o.orderStatus] || o.orderStatus}
-						</span>
-
-						<div>
-							<small>
-								Payment:{" "}
-								{o.paymentStatus
-									? o.paymentStatus
-											.charAt(0)
-											.toUpperCase() +
-										o.paymentStatus.slice(1)
-									: "Unknown"}
-							</small>
-
-							<br />
-
-							<strong>
-								{formatPrice(
-									Number(o.subtotalAmount) +
-										Number(o.shippingFee),
-								)}{" "}
-								EGP
-							</strong>
-						</div>
-
-						<div className="admin-actions">
-							{o.orderStatus === "pending" && (
-								<button
-									className="btn btn-outline btn-sm"
-									onClick={() =>
-										action(o.id, "confirm")
-									}>
-									Confirm
-								</button>
-							)}
-
-							{o.orderStatus === "confirmed" && (
-								<button
-									className="btn btn-outline btn-sm"
-									onClick={() =>
-										action(o.id, "ship")
-									}>
-									Ship
-								</button>
-							)}
-
-							{o.orderStatus === "shipped" && (
-								<button
-									className="btn btn-outline btn-sm"
-									onClick={() =>
-										action(o.id, "deliver")
-									}>
-									Deliver
-								</button>
-							)}
-
-							{["pending", "confirmed"].includes(
-								o.orderStatus,
-							) && (
-								<button
-									className="btn btn-danger btn-sm"
-									onClick={() =>
-										action(o.id, "cancel")
-									}>
-									Cancel
-								</button>
-							)}
-
-							<Link
-								className="btn btn-ghost btn-sm"
-								to={`/admin/orders/${o.id}`}>
-								Details
-							</Link>
-						</div>
+				{filteredOrders.length === 0 ? (
+					<div className="card card-pad">
+						{t("admin.orders.noOrders")}
 					</div>
-				))}
+				) : (
+					filteredOrders.map((o) => (
+						<div
+							className="card admin-list-row order-admin-row"
+							key={o.id}>
+							<div>
+								<strong>{t("orders.orderNumber", { id: o.id })}</strong>
+
+								<small>
+									{t("orders.customerNumber", { id: o.userId })} —{" "}
+									{formatDate(o.createdAt, language)}
+								</small>
+							</div>
+
+							<span
+								className={`badge badge-status-${o.orderStatus}`}>
+								{t(`orders.status.${o.orderStatus}`) || o.orderStatus}
+							</span>
+
+							<div>
+								<small>
+									{t("orders.payment")}:{" "}
+									{t(`orders.paymentStatusLabels.${o.paymentStatus}`) ||
+										o.paymentStatus || "—"}
+								</small>
+
+								<br />
+
+								<strong>
+									{formatPrice(
+										Number(o.subtotalAmount) +
+											Number(o.shippingFee),
+										language
+									)}{" "}
+									{t("common.currency")}
+								</strong>
+							</div>
+
+							<div className="admin-actions">
+								{o.orderStatus === "pending" && (
+									<button
+										className="btn btn-outline btn-sm"
+										onClick={() =>
+											action(o.id, "confirm")
+										}>
+										{t("admin.orders.confirm")}
+									</button>
+								)}
+
+								{o.orderStatus === "confirmed" && (
+									<button
+										className="btn btn-outline btn-sm"
+										onClick={() =>
+											action(o.id, "ship")
+										}>
+										{t("admin.orders.ship")}
+									</button>
+								)}
+
+								{o.orderStatus === "shipped" && (
+									<button
+										className="btn btn-outline btn-sm"
+										onClick={() =>
+											action(o.id, "deliver")
+										}>
+										{t("admin.orders.deliver")}
+									</button>
+								)}
+
+								{["pending", "confirmed"].includes(
+									o.orderStatus,
+								) && (
+									<button
+										className="btn btn-danger btn-sm"
+										onClick={() =>
+											action(o.id, "cancel")
+										}>
+										{t("admin.orders.cancel")}
+									</button>
+								)}
+
+								<Link
+									className="btn btn-ghost btn-sm"
+									to={`/admin/orders/${o.id}`}>
+									{t("common.details")}
+								</Link>
+							</div>
+						</div>
+					))
+				)}
 			</div>
 		</div>
 	);

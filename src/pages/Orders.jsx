@@ -3,23 +3,16 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import Spinner from "../components/Spinner";
 import { unwrapList } from "../lib/normalize";
+import { useLanguage } from "../context/LanguageContext";
 
-const STATUS_LABELS = {
-  pending: "Pending",
-  confirmed: "Confirmed",
-  shipped: "Shipped",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-};
-
-function formatPrice(price) {
-  return Number(price).toLocaleString("en-US", {
+function formatPrice(price, language) {
+  return Number(price).toLocaleString(language === "en" ? "en-US" : "ar-EG", {
     maximumFractionDigits: 0,
   });
 }
 
-function formatDate(date) {
-  return new Date(date).toLocaleDateString("en-US", {
+function formatDate(date, language) {
+  return new Date(date).toLocaleDateString(language === "en" ? "en-US" : "ar-EG", {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -27,6 +20,7 @@ function formatDate(date) {
 }
 
 export default function Orders() {
+  const { t, language } = useLanguage();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -57,16 +51,16 @@ export default function Orders() {
 
   return (
     <div className="page container">
-      <h1 className="page-title">My Orders</h1>
+      <h1 className="page-title">{t("orders.myOrders")}</h1>
 
       {error && <div className="banner banner-error">{error}</div>}
 
       {!error && orders.length === 0 && (
         <div className="empty-state">
-          <h3>You haven't placed any orders yet.</h3>
+          <h3>{t("orders.noOrders")}</h3>
 
           <Link to="/" className="btn btn-primary" style={{ marginTop: 16 }}>
-            Browse Products
+            {t("orders.browseProducts")}
           </Link>
         </div>
       )}
@@ -79,15 +73,15 @@ export default function Orders() {
             className="order-row card"
           >
             <div>
-              <strong>Order #{order.id}</strong>
+              <strong>{t("orders.orderNumber", { id: order.id })}</strong>
 
               <p className="order-row-date">
-                {formatDate(order.createdAt)}
+                {formatDate(order.createdAt, language)}
               </p>
             </div>
 
             <span className={`badge badge-status-${order.orderStatus}`}>
-              {STATUS_LABELS[order.orderStatus] || order.orderStatus}
+              {t(`orders.status.${order.orderStatus}`) || order.orderStatus}
             </span>
 
             {["pending", "confirmed"].includes(order.orderStatus) && (
@@ -99,15 +93,16 @@ export default function Orders() {
                   action(order.id, "cancel");
                 }}
               >
-                Cancel
+                {t("orders.cancelOrder")}
               </button>
             )}
 
             <p className="order-row-total">
               {formatPrice(
                 Number(order.subtotalAmount) + Number(order.shippingFee),
+                language
               )}{" "}
-              EGP
+              {t("common.currency")}
             </p>
           </Link>
         ))}

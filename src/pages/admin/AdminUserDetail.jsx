@@ -5,18 +5,32 @@ import Spinner from "../../components/Spinner";
 import { unwrapData, unwrapList } from "../../lib/normalize";
 import { useLanguage } from "../../context/LanguageContext";
 
-const labels = {
-  pending: "Pending",
-  confirmed: "Confirmed",
-  shipped: "Shipped",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-};
+const STATUS_KEYS = [
+  "pending",
+  "confirmed",
+  "shipped",
+  "delivered",
+  "cancelled",
+];
+
+function formatDate(date, language) {
+  return new Date(date).toLocaleDateString(language === "en" ? "en-US" : "ar-EG", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function formatPrice(price, language) {
+  return Number(price).toLocaleString(language === "en" ? "en-US" : "ar-EG", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+}
 
 export default function AdminUserDetail() {
   const { id } = useParams();
-
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const [user, setUser] = useState(null);
   const [orders, setOrders] = useState([]);
@@ -40,7 +54,6 @@ export default function AdminUserDetail() {
         api.get(`/users/${id}`),
         api.get(`/orders/user/${id}`),
       ]);
-      console.log(unwrapData(userResponse));
       setUser(unwrapData(userResponse));
       setOrders(unwrapList(ordersResponse));
     } catch (e) {
@@ -55,8 +68,7 @@ export default function AdminUserDetail() {
   }, [id]);
 
   async function deleteAccount() {
-    console.log("DELETE ACCOUNT", id);
-    if (!window.confirm(t("هل تريد حقا حذف الحساب؟"))) return;
+    if (!window.confirm(t("admin.users.confirmDelete"))) return;
     try {
       await api.delete(`/users/${id}`);
       await load();
@@ -65,10 +77,10 @@ export default function AdminUserDetail() {
     }
   }
 
-  async function action(id, type) {
+  async function action(orderId, type) {
     setError("");
     try {
-      await api.post(`/orders/${id}/${type}`);
+      await api.post(`/orders/${orderId}/${type}`);
       await load();
     } catch (err) {
       setError(err.message);
@@ -90,7 +102,7 @@ export default function AdminUserDetail() {
   return (
     <div className="page container">
       <Link to="/admin/users" className="back-link">
-        ← All Users
+        ← {t("admin.users.title")}
       </Link>
 
       <div className="card card-pad profile-card">
@@ -100,70 +112,70 @@ export default function AdminUserDetail() {
 
         <div className="profile-info-grid">
           <div>
-            <small>ID</small>
+            <small>{t("common.id")}</small>
             <strong>{user.id}</strong>
           </div>
 
           <div>
-            <small>Email</small>
+            <small>{t("admin.users.email")}</small>
             <strong>{user.email}</strong>
           </div>
 
           <div>
-            <small>Role</small>
-            <strong>{user.role}</strong>
+            <small>{t("admin.users.role")}</small>
+            <strong>{t(`common.${user.role}`) || user.role}</strong>
           </div>
 
           <div>
-            <small>Created At</small>
+            <small>{t("admin.users.createdAt")}</small>
             <strong>
               {user.createdAt
-                ? new Date(user.createdAt).toLocaleDateString("en-US")
+                ? formatDate(user.createdAt, language)
                 : "—"}
             </strong>
           </div>
+
           {user.deletedAt && (
             <div>
-              <small>Deleted At</small>
+              <small>{t("admin.users.deletedAt")}</small>
               <strong>
-                {user.createdAt
-                  ? new Date(user.deletedAt).toLocaleDateString("en-US")
-                  : "—"}
+                {formatDate(user.deletedAt, language)}
               </strong>
             </div>
           )}
+
           {!user.deletedAt && (
             <button className="btn btn-danger" onClick={deleteAccount}>
-              حذف الحساب
+              {t("admin.users.deleteAccount")}
             </button>
           )}
         </div>
       </div>
 
       <div style={{ marginTop: 24 }}>
-        <h2 className="page-title">User Orders</h2>
+        <h2 className="page-title">{t("admin.users.userOrders")}</h2>
 
         <div className="filter-row">
           <button
             className={`pill ${!status ? "pill-active" : ""}`}
             onClick={() => setStatus("")}
           >
-            All
+            {t("admin.users.all")}
           </button>
 
-          {Object.keys(labels).map((s) => (
+          {STATUS_KEYS.map((s) => (
             <button
               key={s}
               className={`pill ${status === s ? "pill-active" : ""}`}
               onClick={() => setStatus(s)}
             >
-              {labels[s]}
+              {t(`orders.status.${s}`)}
             </button>
           ))}
         </div>
 
         {orders.length === 0 ? (
-          <div className="card card-pad">No orders found for this user.</div>
+          <div className="card card-pad">{t("admin.users.noUserOrders")}</div>
         ) : (
           <div className="admin-list">
             {orders
@@ -174,41 +186,40 @@ export default function AdminUserDetail() {
                   key={order.id}
                 >
                   <div>
-                    <strong>Order #{order.id}</strong>
+                    <strong>{t("orders.orderNumber", { id: order.id })}</strong>
 
                     <small>
-                      {new Date(order.createdAt).toLocaleDateString("en-US")}
+                      {formatDate(order.createdAt, language)}
                     </small>
                   </div>
 
                   <span className={`badge badge-status-${order.orderStatus}`}>
-                    {labels[order.orderStatus] || order.orderStatus}
+                    {t(`orders.status.${order.orderStatus}`) || order.orderStatus}
                   </span>
 
                   <div>
-                    <small>Payment: {order.paymentStatus}</small>
+                    <small>
+                      {t("orders.payment")}: {t(`orders.paymentStatusLabels.${order.paymentStatus}`) || order.paymentStatus}
+                    </small>
 
                     <br />
 
                     <strong>
-                      {(
-                        Number(order.subtotalAmount) + Number(order.shippingFee)
-                      ).toLocaleString("en-US")}{" "}
-                      EGP
+                      {formatPrice(
+                        Number(order.subtotalAmount) + Number(order.shippingFee),
+                        language
+                      )}{" "}
+                      {t("common.currency")}
                     </strong>
                   </div>
 
                   <div className="admin-actions">
-                    {/*
-				Confirm is available for both
-				Cash and Card orders.
-			*/}
                     {order.orderStatus === "pending" && (
                       <button
                         className="btn btn-outline btn-sm"
                         onClick={() => action(order.id, "confirm")}
                       >
-                        Confirm
+                        {t("admin.orders.confirm")}
                       </button>
                     )}
 
@@ -217,7 +228,7 @@ export default function AdminUserDetail() {
                         className="btn btn-outline btn-sm"
                         onClick={() => action(order.id, "ship")}
                       >
-                        Ship
+                        {t("admin.orders.ship")}
                       </button>
                     )}
 
@@ -226,7 +237,7 @@ export default function AdminUserDetail() {
                         className="btn btn-outline btn-sm"
                         onClick={() => action(order.id, "deliver")}
                       >
-                        Deliver
+                        {t("admin.orders.deliver")}
                       </button>
                     )}
 
@@ -235,7 +246,7 @@ export default function AdminUserDetail() {
                         className="btn btn-danger btn-sm"
                         onClick={() => action(order.id, "cancel")}
                       >
-                        Cancel
+                        {t("admin.orders.cancel")}
                       </button>
                     )}
                   </div>
@@ -244,7 +255,7 @@ export default function AdminUserDetail() {
                     className="btn btn-ghost btn-sm"
                     to={`/admin/orders/${order.id}`}
                   >
-                    Details
+                    {t("common.details")}
                   </Link>
                 </div>
               ))}

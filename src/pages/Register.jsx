@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 
-
 export default function Register() {
 	const { register } = useAuth();
 	const navigate = useNavigate();
@@ -17,10 +16,9 @@ export default function Register() {
 
 	const [error, setError] = useState("");
 	const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
+	const [showPassword, setShowPassword] = useState(false);
 
-  const { t } = useLanguage();
-
+	const { t } = useLanguage();
 
 	function update(field, value) {
 		setForm((f) => ({ ...f, [field]: value }));
@@ -31,7 +29,7 @@ export default function Register() {
 		setError("");
 
 		if (form.password.length < 8) {
-			setError("كلمة المرور لازم تكون 8 حروف على الأقل");
+			setError(t("auth.passwordMinLength"));
 			return;
 		}
 
@@ -56,10 +54,10 @@ export default function Register() {
 	return (
 		<div className="container page auth-page">
 			<div className="card card-pad auth-card">
-				<h1>حساب جديد</h1>
+				<h1>{t("auth.registerTitle")}</h1>
 
 				<p className="auth-sub">
-					أنشئ حسابك في أقل من دقيقة
+					{t("auth.registerSub")}
 				</p>
 
 				{error && (
@@ -72,7 +70,7 @@ export default function Register() {
 					<div className="form-row">
 						<div className="field">
 							<label htmlFor="firstName">
-								الاسم الأول
+								{t("auth.firstName")}
 							</label>
 
 							<input
@@ -90,7 +88,7 @@ export default function Register() {
 
 						<div className="field">
 							<label htmlFor="lastName">
-								الاسم الأخير
+								{t("auth.lastName")}
 							</label>
 
 							<input
@@ -109,7 +107,7 @@ export default function Register() {
 
 					<div className="field">
 						<label htmlFor="email">
-							البريد الإلكتروني
+							{t("auth.email")}
 						</label>
 
 						<input
@@ -125,7 +123,7 @@ export default function Register() {
 
 					<div className="field">
 						<label htmlFor="password">
-							كلمة المرور
+							{t("auth.password")}
 						</label>
 
 						<div className="password-input">
@@ -144,7 +142,7 @@ export default function Register() {
 										e.target.value
 									)
 								}
-								placeholder="8 أحرف على الأقل"
+								placeholder={t("auth.passwordPlaceholder")}
 							/>
 
 							<button
@@ -154,10 +152,9 @@ export default function Register() {
 									setShowPassword(!showPassword)
 								}
 							>
-                {/* {showPassword ? "إخفاء" : "إظهار"}*/}
-                {showPassword
-									? t("إخفاء")
-									: t("إظهار")}
+								{showPassword
+									? t("auth.hide")
+									: t("auth.show")}
 							</button>
 						</div>
 					</div>
@@ -167,14 +164,14 @@ export default function Register() {
 						disabled={loading}
 					>
 						{loading
-							? "جاري الإنشاء..."
-							: "إنشاء الحساب"}
+							? t("auth.creatingAccount")
+							: t("auth.register")}
 					</button>
 				</form>
 
 				<p className="auth-switch">
-					عندك حساب بالفعل؟{" "}
-					<Link to="/login">سجّل دخولك</Link>
+					{t("auth.haveAccount")}{" "}
+					<Link to="/login">{t("auth.login")}</Link>
 				</p>
 			</div>
 		</div>

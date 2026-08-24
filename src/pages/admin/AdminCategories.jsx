@@ -56,7 +56,7 @@ export default function AdminCategories() {
 			});
 
 			setName("");
-			setMessage(t("تم إنشاء التصنيف"));
+			setMessage(t("admin.categories.createdSuccess"));
 
 			await load();
 		} catch (err) {
@@ -65,7 +65,7 @@ export default function AdminCategories() {
 	}
 
 	async function remove(id) {
-		if (!window.confirm(t("حذف التصنيف؟"))) {
+		if (!window.confirm(t("admin.categories.confirmDelete"))) {
 			return;
 		}
 
@@ -107,7 +107,7 @@ export default function AdminCategories() {
 	return (
 		<div className="page container">
 			<h1 className="page-title">
-				{t("إدارة التصنيفات")}
+				{t("admin.categories.title")}
 			</h1>
 
 			{error && (
@@ -127,7 +127,7 @@ export default function AdminCategories() {
 				onSubmit={create}
 			>
 				<div className="field">
-					<label>{t("اسم التصنيف الجديد")}</label>
+					<label>{t("admin.categories.newCategoryName")}</label>
 
 					<input
 						required
@@ -137,7 +137,7 @@ export default function AdminCategories() {
 				</div>
 
 				<button className="btn btn-primary">
-					{t("إضافة التصنيف")}
+					{t("admin.categories.addCategory")}
 				</button>
 			</form>
 
@@ -148,23 +148,23 @@ export default function AdminCategories() {
 					marginTop: "24px",
 				}}
 			>
-				<label>{t("بحث بالاسم")}</label>
+				<label>{t("admin.categories.searchByName")}</label>
 
 				<input
 					value={search}
 					onChange={(e) => setSearch(e.target.value)}
-					placeholder={t("اسم التصنيف")}
+					placeholder={t("admin.categories.categoryName")}
 				/>
 			</div>
 
 			<div className="admin-two-col">
 				<section>
-					<h2>{t("All Categories")}</h2>
+					<h2>{t("admin.categories.allCategories")}</h2>
 
 					<div className="admin-list">
 						{filteredCategories.length === 0 && (
 							<div className="empty-state compact">
-								{t("لا توجد تصنيفات حاليًا")}
+								{t("admin.categories.noCategories")}
 							</div>
 						)}
 
@@ -184,12 +184,12 @@ export default function AdminCategories() {
 									<strong>{category.name}</strong>
 
 									<small>
-										ID: {category.id}
+										{t("common.id")}: {category.id}
 									</small>
 
 									<small>
-										{t("الحالة")}:{" "}
-										{t("نشط")}
+										{t("common.status")}:{" "}
+										{t("common.active")}
 									</small>
 								</div>
 
@@ -199,7 +199,7 @@ export default function AdminCategories() {
 										remove(category.id)
 									}
 								>
-									{t("حذف")}
+									{t("common.delete")}
 								</button>
 							</div>
 						))}
@@ -207,12 +207,12 @@ export default function AdminCategories() {
 				</section>
 
 				<section>
-					<h2>{t("Deleted Categories")}</h2>
+					<h2>{t("admin.categories.deletedCategories")}</h2>
 
 					<div className="admin-list">
 						{filteredDeleted.length === 0 && (
 							<div className="empty-state compact">
-								{t("لا توجد تصنيفات محذوفة")}
+								{t("admin.categories.noDeletedCategories")}
 							</div>
 						)}
 
@@ -232,12 +232,12 @@ export default function AdminCategories() {
 									<strong>{category.name}</strong>
 
 									<small>
-										ID: {category.id}
+										{t("common.id")}: {category.id}
 									</small>
 
 									<small>
-										{t("الحالة")}:{" "}
-										{t("محذوف")}
+										{t("common.status")}:{" "}
+										{t("common.deleted")}
 									</small>
 								</div>
 
@@ -247,7 +247,7 @@ export default function AdminCategories() {
 										restore(category.id)
 									}
 								>
-									{t("استرجاع")}
+									{t("common.restore")}
 								</button>
 							</div>
 						))}

@@ -7,15 +7,15 @@ import { useLanguage } from "../context/LanguageContext";
 import { unwrapList } from "../lib/normalize";
 import { createStripeCardElement } from "../lib/stripe";
 
-function formatPrice(price) {
-  return Number(price).toLocaleString("en-EG", {
+function formatPrice(price, language) {
+  return Number(price).toLocaleString(language === "en" ? "en-US" : "ar-EG", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   });
 }
 
 export default function Checkout() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { items, subtotal, refreshCart } = useCart();
   const navigate = useNavigate();
 
@@ -46,9 +46,6 @@ export default function Checkout() {
 
   /*
    * Get current logged-in user's data.
-   *
-   * The name displayed in checkout comes from the database.
-   * The user cannot edit it and it is NOT sent in checkoutData.
    */
   useEffect(() => {
     api
@@ -170,7 +167,6 @@ export default function Checkout() {
   );
 
   const shippingFee = selectedRate ? Number(selectedRate.shippingFee) : 0;
-
   const total = subtotal + shippingFee;
 
   function update(field, value) {
@@ -185,12 +181,12 @@ export default function Checkout() {
     setError("");
 
     if (!user) {
-      setError(t("Unable to load your account information."));
+      setError(t("checkout.unableToLoadAccount"));
       return;
     }
 
     if (!selectedRate) {
-      setError(t("Please select an available shipping governorate."));
+      setError(t("checkout.selectAvailableGovernorate"));
       return;
     }
 
@@ -198,19 +194,13 @@ export default function Checkout() {
       form.paymentMethod === "card" &&
       (!stripeRef.current || !cardNumberRef.current)
     ) {
-      setError(t("Stripe is not ready."));
+      setError(t("checkout.stripeNotReady"));
       return;
     }
 
     setSubmitting(true);
 
     try {
-      /*
-       * The name is intentionally NOT included here.
-       *
-       * Backend gets the user from req.user.id
-       * and retrieves the real name from the database.
-       */
       const checkoutData = {
         paymentMethod: form.paymentMethod,
         shippingPhone: form.shippingPhone,
@@ -220,19 +210,8 @@ export default function Checkout() {
       };
 
       const res = await api.post("/checkout", checkoutData);
-
       const data = res?.data ?? res;
 
-      /*
-       * CASH
-       *
-       * Backend creates the order immediately with:
-       *
-       * order_status = pending
-       * payment_status = pending
-       *
-       * Stock is decreased inside the backend transaction.
-       */
       if (form.paymentMethod === "cash") {
         await refreshCart().catch(() => {});
 
@@ -245,44 +224,12 @@ export default function Checkout() {
         return;
       }
 
-      /*
-       * CARD
-       *
-       * Backend returns a Stripe client secret.
-       */
       if (!data.clientSecret) {
         throw new Error(
-          t("The backend did not return a Stripe client secret."),
+          t("checkout.noClientSecret"),
         );
       }
 
-      // const result = await stripeRef.current.confirmCardPayment(
-      // 	data.clientSecret,
-      // 	{
-      // 		payment_method: {
-      // 			card: cardNumberRef.current,
-
-      // 			billing_details: {
-      // 				name: `${user.firstName} ${user.lastName}`,
-      // 				phone: form.shippingPhone,
-      // 				email: user.email,
-      // 			},
-      // 		},
-      // 	},
-      // );
-
-      // /*
-      //  * Payment failed.
-      //  *
-      //  * No order is created.
-      //  * No stock is decreased.
-      //  * Cart remains untouched.
-      //  */
-      // if (result.error) {
-      // 	throw new Error(result.error.message || t("Card payment failed."));
-      // }
-      //
-      //
       const result = await stripeRef.current.confirmCardPayment(
         data.clientSecret,
         {
@@ -298,27 +245,13 @@ export default function Checkout() {
       );
 
       if (result.error) {
-        throw new Error(result.error.message || t("Card payment failed."));
+        throw new Error(result.error.message || t("checkout.cardPaymentFailed"));
       }
 
       if (result.paymentIntent?.status !== "succeeded") {
-        throw new Error(t("Payment was not completed successfully."));
+        throw new Error(t("checkout.paymentNotCompleted"));
       }
 
-
-      /*
-       * Payment succeeded.
-       *
-       * Stripe webhook creates the order with:
-       *
-       * order_status = pending
-       * payment_status = paid
-       *
-       * The webhook also decreases the stock
-       * inside the same database transaction.
-       *
-       * The Admin will review the order later.
-       */
       await refreshCart().catch((error) => {
         console.error(error);
       });
@@ -331,7 +264,6 @@ export default function Checkout() {
       });
     } catch (err) {
       setError(err.message);
-      console.log(err)
     } finally {
       setSubmitting(false);
     }
@@ -341,9 +273,9 @@ export default function Checkout() {
     return (
       <div className="page container">
         <div className="empty-state">
-          <h3>{t("Your cart is empty")}</h3>
+          <h3>{t("cart.emptyCartTitle")}</h3>
 
-          <p>{t("You cannot checkout without products in your cart.")}</p>
+          <p>{t("checkout.emptyCartError")}</p>
         </div>
       </div>
     );
@@ -351,17 +283,17 @@ export default function Checkout() {
 
   return (
     <div className="page container">
-      <h1 className="page-title">{t("Place Order")}</h1>
+      <h1 className="page-title">{t("checkout.title")}</h1>
 
       {error && <div className="banner banner-error">{error}</div>}
 
       <div className="checkout-layout">
         <form className="card card-pad" onSubmit={handleSubmit}>
-          <h3>{t("Shipping information")}</h3>
+          <h3>{t("checkout.shippingInfo")}</h3>
 
           <div className="form-row">
             <div className="field">
-              <label htmlFor="shippingName">{t("Full name")}</label>
+              <label htmlFor="shippingName">{t("checkout.fullName")}</label>
 
               <input
                 id="shippingName"
@@ -371,13 +303,13 @@ export default function Checkout() {
             </div>
 
             <div className="field">
-              <label htmlFor="shippingPhone">{t("Phone Number")}</label>
+              <label htmlFor="shippingPhone">{t("checkout.phoneNumber")}</label>
 
               <input
                 id="shippingPhone"
                 required
                 inputMode="tel"
-                placeholder="01xxxxxxxxx"
+                placeholder={t("checkout.phonePlaceholder")}
                 value={form.shippingPhone}
                 onChange={(e) => update("shippingPhone", e.target.value)}
               />
@@ -386,7 +318,7 @@ export default function Checkout() {
 
           <div className="form-row">
             <div className="field">
-              <label htmlFor="shippingGovernorate">{t("Governorate")}</label>
+              <label htmlFor="shippingGovernorate">{t("checkout.governorate")}</label>
 
               <select
                 id="shippingGovernorate"
@@ -394,18 +326,18 @@ export default function Checkout() {
                 value={form.shippingGovernorate}
                 onChange={(e) => update("shippingGovernorate", e.target.value)}
               >
-                <option value="">{t("Choose governorate")}</option>
+                <option value="">{t("checkout.chooseGovernorate")}</option>
 
                 {shippingRates.map((rate) => (
                   <option key={rate.id} value={rate.governorateName}>
-                    {rate.governorateName} — {formatPrice(rate.shippingFee)} EGP
+                    {rate.governorateName} — {formatPrice(rate.shippingFee, language)} {t("common.currency")}
                   </option>
                 ))}
               </select>
             </div>
 
             <div className="field">
-              <label htmlFor="shippingCity">{t("City")}</label>
+              <label htmlFor="shippingCity">{t("checkout.city")}</label>
 
               <input
                 id="shippingCity"
@@ -417,7 +349,7 @@ export default function Checkout() {
           </div>
 
           <div className="field">
-            <label htmlFor="shippingAddressLine">{t("Detailed Address")}</label>
+            <label htmlFor="shippingAddressLine">{t("checkout.detailedAddress")}</label>
 
             <textarea
               id="shippingAddressLine"
@@ -428,7 +360,7 @@ export default function Checkout() {
             />
           </div>
 
-          <h3>{t("Payment method")}</h3>
+          <h3>{t("checkout.paymentMethod")}</h3>
 
           <div className="payment-options">
             <label
@@ -444,7 +376,7 @@ export default function Checkout() {
                 onChange={(e) => update("paymentMethod", e.target.value)}
               />
 
-              {t("Cash on delivery")}
+              {t("checkout.cashOnDelivery")}
             </label>
 
             <label
@@ -460,13 +392,13 @@ export default function Checkout() {
                 onChange={(e) => update("paymentMethod", e.target.value)}
               />
 
-              {t("Card payment")}
+              {t("checkout.cardPayment")}
             </label>
           </div>
 
           {form.paymentMethod === "card" && (
             <div className="field stripe-card-field">
-              <label>{t("Card details")}</label>
+              <label>{t("checkout.cardDetails")}</label>
 
               <div className="stripe-card-fields">
                 <div
@@ -487,7 +419,7 @@ export default function Checkout() {
 
               {!stripeReady && (
                 <small className="auth-sub">
-                  {t("Enter your card details to continue.")}
+                  {t("checkout.enterCardDetails")}
                 </small>
               )}
             </div>
@@ -502,12 +434,12 @@ export default function Checkout() {
               (form.paymentMethod === "card" && !stripeReady)
             }
           >
-            {submitting ? t("جاري تأكيد الطلب...") : t("Place order")}
+            {submitting ? t("checkout.placingOrder") : t("checkout.placeOrder")}
           </button>
         </form>
 
         <div className="cart-summary card card-pad">
-          <h3>{t("Order summary")}</h3>
+          <h3>{t("checkout.orderSummary")}</h3>
 
           {items.map((item) => (
             <div className="cart-summary-row" key={item.productId}>
@@ -515,30 +447,30 @@ export default function Checkout() {
                 {item.name} × {item.quantity}
               </span>
 
-              <span>{formatPrice(item.subtotal)} EGP</span>
+              <span>{formatPrice(item.subtotal, language)} {t("common.currency")}</span>
             </div>
           ))}
 
           <hr />
 
           <div className="cart-summary-row">
-            <span>{t("Subtotal")}</span>
+            <span>{t("checkout.subtotal")}</span>
 
-            <span>{formatPrice(subtotal)} EGP</span>
+            <span>{formatPrice(subtotal, language)} {t("common.currency")}</span>
           </div>
 
           <div className="cart-summary-row">
-            <span>{t("Shipping")}</span>
+            <span>{t("checkout.shipping")}</span>
 
             <span>
-              {selectedRate ? `${formatPrice(shippingFee)} EGP` : "—"}
+              {selectedRate ? `${formatPrice(shippingFee, language)} ${t("common.currency")}` : "—"}
             </span>
           </div>
 
           <div className="cart-summary-row cart-summary-total">
-            <span>{t("Total")}</span>
+            <span>{t("checkout.total")}</span>
 
-            <span>{formatPrice(total)} EGP</span>
+            <span>{formatPrice(total, language)} {t("common.currency")}</span>
           </div>
         </div>
       </div>

@@ -375,13 +375,13 @@ h3 {
 	font-weight: 700;
 	font-size: 15px;
 	padding: 6px 14px 6px 10px;
-	border-radius: 3px 10px 10px 3px;
+	border-radius: var(--radius-sm);
 }
 
 .price-tag::before {
 	content: "";
 	position: absolute;
-	right: -6px;
+	inset-inline-end: -6px;
 	top: 50%;
 	transform: translateY(-50%);
 	width: 12px;
@@ -394,7 +394,7 @@ h3 {
 .price-tag::after {
 	content: "";
 	position: absolute;
-	right: -18px;
+	inset-inline-end: -18px;
 	top: 50%;
 	transform: translateY(-50%) rotate(-8deg);
 	width: 16px;

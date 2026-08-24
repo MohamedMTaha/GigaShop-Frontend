@@ -4,8 +4,8 @@ import { useCart } from "../context/CartContext";
 import { getProductImage } from "../lib/normalize";
 import { useLanguage } from "../context/LanguageContext";
 
-function formatPrice(price) {
-	return Number(price).toLocaleString("en-EG", {
+function formatPrice(price, language) {
+	return Number(price).toLocaleString(language === "en" ? "en-US" : "ar-EG", {
 		maximumFractionDigits: 0,
 	});
 }
@@ -13,7 +13,7 @@ function formatPrice(price) {
 export default function ProductCard({ product }) {
 	const { user } = useAuth();
 	const { addItem } = useCart();
-	const { t } = useLanguage();
+	const { t, language } = useLanguage();
 	const navigate = useNavigate();
 
 	const image = product.imageUrl || getProductImage(product);
@@ -42,7 +42,7 @@ export default function ProductCard({ product }) {
 			className="product-card"
 			aria-label={product.name}>
 			<div className="product-card-media">
-				{image ?
+				{image ? (
 					<img
 						src={image}
 						alt={product.name}
@@ -51,10 +51,12 @@ export default function ProductCard({ product }) {
 							e.currentTarget.style.display = "none";
 						}}
 					/>
-				:	<div className="product-card-placeholder">{t("لا توجد صورة")}</div>}
+				) : (
+					<div className="product-card-placeholder">{t("common.noImage")}</div>
+				)}
 
 				{outOfStock && (
-					<span className="product-card-oos">{t("نفدت الكمية")}</span>
+					<span className="product-card-oos">{t("products.outOfStock")}</span>
 				)}
 			</div>
 
@@ -66,16 +68,16 @@ export default function ProductCard({ product }) {
 				)}
 
 				<div className="price-tag">
-					{formatPrice(product.price)} {t("ج.م")}
+					{formatPrice(product.price, language)} {t("common.currency")}
 				</div>
 
 				<span
 					className={`product-card-stock ${
 						outOfStock ? "stock-out" : "stock-ok"
 					}`}>
-					{outOfStock ?
-						t("نفدت الكمية")
-					:	`${t("متاح في المخزون")}: ${product.stock} ${t("قطعة")}`}
+					{outOfStock
+						? t("products.outOfStock")
+						: t("products.inStock", { count: product.stock })}
 				</span>
 
 				<button
@@ -83,7 +85,7 @@ export default function ProductCard({ product }) {
 					className="btn btn-primary btn-sm product-card-cart-btn"
 					disabled={outOfStock}
 					onClick={handleAdd}>
-					{t("أضف للسلة")}
+					{t("products.addToCart")}
 				</button>
 			</div>
 		</Link>

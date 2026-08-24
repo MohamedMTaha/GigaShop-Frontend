@@ -36,15 +36,15 @@ export default function Login() {
   return (
     <div className="container page auth-page">
       <div className="card card-pad auth-card">
-        <h1>تسجيل الدخول</h1>
+        <h1>{t("auth.loginTitle")}</h1>
 
-        <p className="auth-sub">أهلاً بيك تاني، سجّل دخولك عشان تكمل تسوقك</p>
+        <p className="auth-sub">{t("auth.loginSub")}</p>
 
         {error && <div className="banner banner-error">{error}</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="field">
-            <label htmlFor="email">البريد الإلكتروني</label>
+            <label htmlFor="email">{t("auth.email")}</label>
 
             <input
               id="email"
@@ -57,7 +57,7 @@ export default function Login() {
           </div>
 
           <div className="field">
-            <label htmlFor="password">كلمة المرور</label>
+            <label htmlFor="password">{t("auth.password")}</label>
 
             <div className="password-input">
               <input
@@ -74,19 +74,18 @@ export default function Login() {
                 className="password-toggle"
                 onClick={() => setShowPassword(!showPassword)}
               >
-                {/* {showPassword ? "إخفاء" : "إظهار"}*/}
-                {showPassword ? t("إخفاء") : t("إظهار")}
+                {showPassword ? t("auth.hide") : t("auth.show")}
               </button>
             </div>
           </div>
 
           <button className="btn btn-primary btn-block" disabled={loading}>
-            {loading ? t("جاري الدخول...") : t("دخول")}
+            {loading ? t("auth.signingIn") : t("auth.login")}
           </button>
         </form>
 
         <p className="auth-switch">
-          مش عندك حساب؟ <Link to="/register">سجّل دلوقتي</Link>
+          {t("auth.noAccount")} <Link to="/register">{t("auth.registerNow")}</Link>
         </p>
       </div>
     </div>

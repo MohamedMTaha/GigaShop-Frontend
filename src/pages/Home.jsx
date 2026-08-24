@@ -110,13 +110,11 @@ export default function Home() {
 	return (
 		<div className="page">
 			<section className="hero container">
-				<div className="hero-eyebrow">أهلاً بيك في GigaShop</div>
+				<div className="hero-eyebrow">{t("home.heroEyebrow")}</div>
 
-				<h1>كل اللي محتاجه، في مكان واحد</h1>
+				<h1>{t("home.heroTitle")}</h1>
 
-				<p className="hero-sub">
-					تصفح أحدث المنتجات بأسعار واضحة وتوصيل لكل المحافظات
-				</p>
+				<p className="hero-sub">{t("home.heroSub")}</p>
 			</section>
 
 			<div className="container">
@@ -127,7 +125,7 @@ export default function Home() {
 						}`}
 						onClick={() => selectCategory("")}
 					>
-						الكل
+						{t("home.allCategories")}
 					</button>
 
 					{categories.map((cat) => (
@@ -147,7 +145,7 @@ export default function Home() {
 
 				{search && (
 					<p className="search-result-label">
-						نتائج البحث عن: <strong>{search}</strong>
+						{t("home.searchResultsFor", { query: search })}
 					</p>
 				)}
 
@@ -161,11 +159,9 @@ export default function Home() {
 					!error &&
 					activeProducts.length === 0 && (
 						<div className="empty-state">
-							<h3>مفيش منتجات هنا</h3>
+							<h3>{t("home.noProducts")}</h3>
 
-							<p>
-								جرّب تغيّر الفلتر أو ابحث عن حاجة تانية
-							</p>
+							<p>{t("home.noProductsSub")}</p>
 						</div>
 					)}
 

@@ -17,14 +17,14 @@ import {
 	productImageUrl,
 } from "../lib/normalize";
 
-function formatPrice(price) {
-	return Number(price).toLocaleString("en-US", {
+function formatPrice(price, language) {
+	return Number(price).toLocaleString(language === "en" ? "en-US" : "ar-EG", {
 		maximumFractionDigits: 0,
 	});
 }
 
 export default function ProductDetail() {
-	const { t } = useLanguage();
+	const { t, language } = useLanguage();
 	const { id } = useParams();
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -40,6 +40,7 @@ export default function ProductDetail() {
 	const [error, setError] = useState("");
 	const [adding, setAdding] = useState(false);
 	const [message, setMessage] = useState("");
+	const [isSuccessMessage, setIsSuccessMessage] = useState(false);
 
 	const isAdminProduct =
 		location.pathname.startsWith(
@@ -97,15 +98,15 @@ export default function ProductDetail() {
 
 		setAdding(true);
 		setMessage("");
+		setIsSuccessMessage(false);
 
 		try {
 			await addItem(product.id, quantity);
-
-			setMessage(
-				t("تمت إضافة المنتج للسلة"),
-			);
+			setMessage(t("products.addedToCart"));
+			setIsSuccessMessage(true);
 		} catch (err) {
 			setMessage(err.message);
+			setIsSuccessMessage(false);
 		} finally {
 			setAdding(false);
 		}
@@ -145,7 +146,7 @@ export default function ProductDetail() {
 				}
 				className="back-link"
 			>
-				&larr; {t("رجوع للمنتجات")}
+				&larr; {t("products.backToProducts")}
 			</Link>
 
 			<div className="product-detail">
@@ -162,7 +163,7 @@ export default function ProductDetail() {
 							/>
 						) : (
 							<div className="product-card-placeholder">
-								{t("لا توجد صورة")}
+								{t("common.noImage")}
 							</div>
 						)}
 					</div>
@@ -207,7 +208,7 @@ export default function ProductDetail() {
 										) : (
 											<span>
 												{t(
-													"لا صورة",
+													"common.noImage",
 												)}
 											</span>
 										)}
@@ -224,8 +225,9 @@ export default function ProductDetail() {
 					<div className="price-tag price-tag-lg">
 						{formatPrice(
 							product.price,
+							language,
 						)}{" "}
-						{t("ج.م")}
+						{t("common.currency")}
 					</div>
 
 					<p className="product-description">
@@ -241,19 +243,18 @@ export default function ProductDetail() {
 					>
 						{outOfStock
 							? t(
-									"نفدت الكمية حاليًا",
+									"products.outOfStockCurrently",
 								)
-							: `${t(
-									"متاح في المخزون",
-								)}: ${
-									product.stock
-								} ${t("قطعة")}`}
+							: t(
+									"products.inStock",
+									{ count: product.stock },
+								)}
 					</p>
 
 					{!outOfStock && (
 						<div className="qty-row">
 							<label htmlFor="qty">
-								{t("الكمية")}
+								{t("products.quantity")}
 							</label>
 
 							<div className="qty-stepper">
@@ -332,20 +333,18 @@ export default function ProductDetail() {
 						}
 					>
 						{adding
-							? t("جاري الإضافة...")
+							? t("products.adding")
 							: outOfStock
-								? t("غير متاح")
+								? t("products.unavailable")
 								: t(
-										"أضف إلى السلة",
+										"products.addToCart",
 									)}
 					</button>
 
 					{message && (
 						<p
 							className={
-								message.includes(
-									t("تمت"),
-								)
+								isSuccessMessage
 									? "msg-success"
 									: "msg-error"
 							}

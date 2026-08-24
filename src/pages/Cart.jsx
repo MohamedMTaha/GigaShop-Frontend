@@ -4,19 +4,18 @@ import { useCart } from "../context/CartContext";
 import { useLanguage } from "../context/LanguageContext";
 import { getProductImage } from "../lib/normalize";
 
-function formatPrice(price) {
-	return Number(price).toLocaleString(undefined, {
+function formatPrice(price, language) {
+	return Number(price).toLocaleString(language === "en" ? "en-US" : "ar-EG", {
 		maximumFractionDigits: 0,
 	});
 }
 
 export default function Cart() {
-	const { t } = useLanguage();
+	const { t, language } = useLanguage();
 
 	const {
 		items,
 		subtotal,
-		loading,
 		error: cartError,
 		updateQuantity,
 		removeItem,
@@ -56,20 +55,16 @@ export default function Cart() {
 		}
 	}
 
-	// if (loading) {
-	// 	return <div className="page container">{t("جاري تحميل السلة...")}</div>;
-	// }
-
 	if (items.length === 0) {
 		return (
 			<div className="page container">
 				<div className="empty-state">
-					<h3>{"فاضية سلتك"}</h3>
+					<h3>{t("cart.emptyCartTitle")}</h3>
 
-					<p>{t("تصفح المنتجات وابدأ التسوق")}</p>
+					<p>{t("cart.emptyCartDesc")}</p>
 
 					<Link to="/" className="btn btn-primary" style={{ marginTop: 16 }}>
-						{t("تصفح المنتجات")}
+						{t("cart.browseProducts")}
 					</Link>
 				</div>
 			</div>
@@ -78,7 +73,7 @@ export default function Cart() {
 
 	return (
 		<div className="page container">
-			<h1 className="page-title">{t("سلة التسوق")}</h1>
+			<h1 className="page-title">{t("cart.title")}</h1>
 
 			{(error || cartError) && (
 				<div className="banner banner-error">{t(error || cartError)}</div>
@@ -93,28 +88,29 @@ export default function Cart() {
 						return (
 							<div key={item.productId} className="cart-item card">
 								<div className="cart-item-media">
-									{getProductImage(item) ?
+									{getProductImage(item) ? (
 										<img src={getProductImage(item)} alt={item.name} />
-									:	<div className="product-card-placeholder small">
-											{t("لا صورة")}
+									) : (
+										<div className="product-card-placeholder small">
+											{t("common.noImage")}
 										</div>
-									}
+									)}
 								</div>
 
 								<div className="cart-item-info">
 									<p className="cart-item-name">{item.name}</p>
 
 									<p className="cart-item-price">
-										{formatPrice(item.price)} {t("ج.م")}
+										{formatPrice(item.price, language)} {t("common.currency")}
 									</p>
 
 									{isDeleted && (
-										<p className="msg-error">{t("هذا المنتج لم يعد متاحًا")}</p>
+										<p className="msg-error">{t("products.itemNoLongerAvailable")}</p>
 									)}
 
 									{!isDeleted && overStock && (
 										<p className="msg-error">
-											{t("الكمية المطلوبة أكبر من المتاح")} ({item.stock})
+											{t("products.quantityExceedsStock", { stock: item.stock })}
 										</p>
 									)}
 								</div>
@@ -129,19 +125,17 @@ export default function Cart() {
 										−
 									</button>
 
-                  {/* <span>{item.quantity}</span>*/}
-
-                  <input
-									type="number"
-									min="1"
-									value={item.quantity}
-									onChange={(e) =>
-										handleQtyChange(
-                      item.productId,
-                      e.target.value
-										)
-									}
-								/>
+									<input
+										type="number"
+										min="1"
+										value={item.quantity}
+										onChange={(e) =>
+											handleQtyChange(
+												item.productId,
+												Number(e.target.value) || 1
+											)
+										}
+									/>
 
 									<button
 										type="button"
@@ -154,7 +148,7 @@ export default function Cart() {
 								</div>
 
 								<p className="cart-item-subtotal">
-									{formatPrice(item.subtotal)} {t("ج.م")}
+									{formatPrice(item.subtotal, language)} {t("common.currency")}
 								</p>
 
 								<button
@@ -162,7 +156,7 @@ export default function Cart() {
 									className="btn btn-ghost btn-sm"
 									disabled={busyId === item.productId}
 									onClick={() => handleRemove(item.productId)}>
-									{t("حذف")}
+									{t("common.remove")}
 								</button>
 							</div>
 						);
@@ -173,7 +167,7 @@ export default function Cart() {
 						className="btn btn-ghost btn-sm"
 						disabled={clearing}
 						onClick={async () => {
-							if (!window.confirm(t("هل تريد إفراغ السلة؟"))) {
+							if (!window.confirm(t("cart.confirmClear"))) {
 								return;
 							}
 
@@ -188,30 +182,30 @@ export default function Cart() {
 								setClearing(false);
 							}
 						}}>
-						{clearing ? t("جاري الإفراغ...") : t("إفراغ السلة")}
+						{clearing ? t("common.clearing") : t("cart.clearCart")}
 					</button>
 				</div>
 
 				<div className="cart-summary card card-pad">
-					<h3>{t("ملخص الطلب")}</h3>
+					<h3>{t("cart.orderSummary")}</h3>
 
 					<div className="cart-summary-row">
-						<span>{t("المجموع الفرعي")}</span>
+						<span>{t("cart.subtotal")}</span>
 
 						<span>
-							{formatPrice(subtotal)} {t("ج.م")}
+							{formatPrice(subtotal, language)} {t("common.currency")}
 						</span>
 					</div>
 
 					<p className="cart-summary-note">
-						{t("رسوم الشحن هتتحدد في صفحة الدفع حسب المحافظة")}
+						{t("cart.shippingNote")}
 					</p>
 
 					<button
 						type="button"
 						className="btn btn-primary btn-block"
 						onClick={() => navigate("/checkout")}>
-						{t("إتمام الشراء")}
+						{t("cart.checkout")}
 					</button>
 				</div>
 			</div>

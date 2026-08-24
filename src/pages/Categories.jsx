@@ -26,7 +26,7 @@ export default function Categories() {
 
 	return (
 		<div className="page container">
-			<h1 className="page-title">{t("التصنيفات")}</h1>
+			<h1 className="page-title">{t("categories.title")}</h1>
 
 			{error && (
 				<div className="banner banner-error">
@@ -36,7 +36,7 @@ export default function Categories() {
 
 			{!error && categories.length === 0 && (
 				<div className="empty-state">
-					لا توجد تصنيفات حاليًا
+					{t("categories.noCategories")}
 				</div>
 			)}
 
@@ -49,7 +49,7 @@ export default function Categories() {
 					>
 						<strong>{cat.name}</strong>
 
-						<span>تصفح المنتجات ←</span>
+						<span>{t("categories.browseProducts")}</span>
 					</Link>
 				))}
 			</div>

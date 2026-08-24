@@ -46,7 +46,7 @@ export default function Profile() {
 		try {
 			await api.patch("/users/me", profile);
 			await refreshUser();
-			setMessage("تم تحديث بيانات الحساب بنجاح");
+			setMessage(t("profile.profileUpdated"));
 		} catch (err) {
 			setError(err.message);
 		} finally {
@@ -71,7 +71,7 @@ export default function Profile() {
 			setShowCurrentPassword(false);
 			setShowNewPassword(false);
 
-			setMessage("تم تغيير كلمة المرور بنجاح");
+			setMessage(t("profile.passwordChanged"));
 		} catch (err) {
 			setError(err.message);
 		} finally {
@@ -80,7 +80,7 @@ export default function Profile() {
 	}
 
 	async function deleteAccount() {
-		if (!window.confirm(t("هل أنت متأكد من حذف حسابك؟"))) return;
+		if (!window.confirm(t("profile.confirmDelete"))) return;
 
 		setError("");
 		setMessage("");
@@ -96,7 +96,7 @@ export default function Profile() {
 
 	return (
 		<div className="page container">
-			<h1 className="page-title">{t("حسابي")}</h1>
+			<h1 className="page-title">{t("profile.title")}</h1>
 
 			{message && (
 				<div className="banner banner-success">
@@ -112,11 +112,11 @@ export default function Profile() {
 
 			<div className="profile-grid">
 				<form className="card card-pad" onSubmit={saveProfile}>
-					<h3>{t("البيانات الشخصية")}</h3>
+					<h3>{t("profile.personalInfo")}</h3>
 
 					<div className="form-row">
 						<div className="field">
-							<label>الاسم الأول</label>
+							<label>{t("profile.firstName")}</label>
 
 							<input
 								required
@@ -131,7 +131,7 @@ export default function Profile() {
 						</div>
 
 						<div className="field">
-							<label>الاسم الأخير</label>
+							<label>{t("profile.lastName")}</label>
 
 							<input
 								required
@@ -147,7 +147,7 @@ export default function Profile() {
 					</div>
 
 					<div className="field">
-						<label>البريد الإلكتروني</label>
+						<label>{t("profile.email")}</label>
 
 						<input
 							type="email"
@@ -166,15 +166,15 @@ export default function Profile() {
 						className="btn btn-primary"
 						disabled={saving}
 					>
-						حفظ التغييرات
+						{saving ? t("common.saving") : t("profile.saveChanges")}
 					</button>
 				</form>
 
 				<form className="card card-pad" onSubmit={changePassword}>
-					<h3>{t("تغيير كلمة المرور")}</h3>
+					<h3>{t("profile.changePassword")}</h3>
 
 					<div className="field">
-						<label>{t("كلمة المرور الحالية")}</label>
+						<label>{t("profile.currentPassword")}</label>
 
 						<div className="password-input">
 							<input
@@ -203,14 +203,14 @@ export default function Profile() {
 								}
 							>
 								{showCurrentPassword
-									? t("إخفاء")
-									: t("إظهار")}
+									? t("auth.hide")
+									: t("auth.show")}
 							</button>
 						</div>
 					</div>
 
 					<div className="field">
-						<label>{t("كلمة المرور الجديدة")}</label>
+						<label>{t("profile.newPassword")}</label>
 
 						<div className="password-input">
 							<input
@@ -240,8 +240,8 @@ export default function Profile() {
 								}
 							>
 								{showNewPassword
-									? t("إخفاء")
-									: t("إظهار")}
+									? t("auth.hide")
+									: t("auth.show")}
 							</button>
 						</div>
 					</div>
@@ -250,22 +250,22 @@ export default function Profile() {
 						className="btn btn-outline"
 						disabled={saving}
 					>
-						{t("تغيير كلمة المرور")}
+						{saving ? t("common.saving") : t("profile.changePassword")}
 					</button>
 				</form>
 
 				<div className="card card-pad danger-zone">
-					<h3>{t("حذف الحساب")}</h3>
+					<h3>{t("profile.deleteAccount")}</h3>
 
 					<p>
-						حذف الحساب إجراء لا يُنصح به إلا إذا كنت متأكدًا.
+						{t("profile.deleteAccountDesc")}
 					</p>
 
 					<button
 						className="btn btn-danger"
 						onClick={deleteAccount}
 					>
-						حذف حسابي
+						{t("profile.deleteMyAccount")}
 					</button>
 				</div>
 			</div>

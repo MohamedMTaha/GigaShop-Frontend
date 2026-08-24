@@ -5,29 +5,14 @@ import Spinner from "../components/Spinner";
 import { getProductImage, unwrapData } from "../lib/normalize";
 import { useLanguage } from "../context/LanguageContext";
 
-const STATUS_LABELS = {
-  pending: "Pending",
-  confirmed: "Confirmed",
-  shipped: "Shipped",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-};
-
-const PAYMENT_STATUS_LABELS = {
-  pending: "Pending",
-  paid: "Paid",
-  failed: "Failed",
-  refunded: "Refunded",
-};
-
-function formatPrice(price) {
-  return Number(price).toLocaleString("en-US", {
+function formatPrice(price, language) {
+  return Number(price).toLocaleString(language === "en" ? "en-US" : "ar-EG", {
     maximumFractionDigits: 0,
   });
 }
 
-function formatDate(date) {
-  return new Date(date).toLocaleDateString("en-US", {
+function formatDate(date, language) {
+  return new Date(date).toLocaleDateString(language === "en" ? "en-US" : "ar-EG", {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -42,7 +27,7 @@ export default function OrderDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const justPlaced = location.state?.justPlaced;
 
@@ -58,10 +43,10 @@ export default function OrderDetail() {
     load();
   }, [id]);
 
-  async function action(id, type) {
+  async function action(orderId, type) {
     setError("");
     try {
-      await api.post(`/orders/user/${id}/${type}`);
+      await api.post(`/orders/user/${orderId}/${type}`);
       load();
     } catch (err) {
       setError(err.message);
@@ -85,56 +70,55 @@ export default function OrderDetail() {
   return (
     <div className="page container">
       <Link to="/orders" className="back-link">
-        &larr; All Orders
+        {t("orders.backToOrders")}
       </Link>
 
       {justPlaced && (
         <div className="banner banner-success">
-          Your order has been placed successfully! Order #{order.id}
-          {order.paymentMethod === "cash" &&
-            " — It will be confirmed soon and paid upon delivery"}
+          {t("orders.orderPlacedSuccess", { id: order.id })}
+          {order.paymentMethod === "cash" && t("orders.cashNotice")}
         </div>
       )}
 
       <div className="order-detail-header">
         <div>
-          <h1>Order #{order.id}</h1>
+          <h1>{t("orders.orderNumber", { id: order.id })}</h1>
 
-          <p className="order-row-date">{formatDate(order.createdAt)}</p>
+          <p className="order-row-date">{formatDate(order.createdAt, language)}</p>
         </div>
 
         <span className={`badge badge-status-${order.orderStatus}`}>
-          {STATUS_LABELS[order.orderStatus] || order.orderStatus}
+          {t(`orders.status.${order.orderStatus}`) || order.orderStatus}
         </span>
       </div>
 
       <div className="checkout-layout">
         <div className="card card-pad">
-          <h3>Products</h3>
+          <h3>{t("orders.products")}</h3>
 
           {order.orderItems.map((item) => (
             <div className="order-item-row" key={item.id}>
               {getProductImage(item) ? (
                 <img src={getProductImage(item)} alt={item.productName} />
               ) : (
-                <div className="product-card-placeholder small">No image</div>
+                <div className="product-card-placeholder small">{t("common.noImage")}</div>
               )}
 
               <div className="order-item-info">
                 <p>{item.productName}</p>
 
                 <p className="order-row-date">
-                  {formatPrice(item.priceAtPurchase)} EGP × {item.quantity}
+                  {formatPrice(item.priceAtPurchase, language)} {t("common.currency")} × {item.quantity}
                 </p>
               </div>
 
               <p>
-                {formatPrice(Number(item.priceAtPurchase) * item.quantity)} EGP
+                {formatPrice(Number(item.priceAtPurchase) * item.quantity, language)} {t("common.currency")}
               </p>
             </div>
           ))}
 
-          <h3 style={{ marginTop: 28 }}>Shipping Address</h3>
+          <h3 style={{ marginTop: 28 }}>{t("orders.shippingAddress")}</h3>
 
           <p>
             {order.shippingName} — {order.shippingPhone}
@@ -147,43 +131,40 @@ export default function OrderDetail() {
         </div>
 
         <div className="cart-summary card card-pad">
-          <h3>Payment Summary</h3>
+          <h3>{t("orders.paymentSummary")}</h3>
 
           <div className="cart-summary-row">
-            <span>Subtotal</span>
+            <span>{t("orders.subtotal")}</span>
 
-            <span>{formatPrice(order.subtotalAmount)} EGP</span>
+            <span>{formatPrice(order.subtotalAmount, language)} {t("common.currency")}</span>
           </div>
 
           <div className="cart-summary-row">
-            <span>Shipping</span>
+            <span>{t("orders.shippingFee")}</span>
 
-            <span>{formatPrice(order.shippingFee)} EGP</span>
+            <span>{formatPrice(order.shippingFee, language)} {t("common.currency")}</span>
           </div>
 
           <div className="cart-summary-row cart-summary-total">
-            <span>{t("الإجمالي")}</span>
-            <span>{formatPrice(total)} EGP</span>
+            <span>{t("orders.total")}</span>
+            <span>{formatPrice(total, language)} {t("common.currency")}</span>
           </div>
 
           <hr />
 
           <div className="cart-summary-row">
-            <span>Payment Method</span>
+            <span>{t("orders.payment")}</span>
 
             <span>
-              {order.paymentMethod === "cash"
-                ? "Cash on Delivery"
-                : "Card"}
+              {t(`orders.paymentMethodLabels.${order.paymentMethod}`) || order.paymentMethod}
             </span>
           </div>
 
           <div className="cart-summary-row">
-            <span>Payment Status</span>
+            <span>{t("orders.paymentStatus")}</span>
 
             <span>
-              {PAYMENT_STATUS_LABELS[order.paymentStatus] ||
-                order.paymentStatus}
+              {t(`orders.paymentStatusLabels.${order.paymentStatus}`) || order.paymentStatus}
             </span>
           </div>
 
@@ -193,7 +174,7 @@ export default function OrderDetail() {
                 className="btn btn-danger btn-sm"
                 onClick={() => action(order.id, "cancel")}
               >
-                Cancel
+                {t("orders.cancelOrder")}
               </button>
             </div>
           )}

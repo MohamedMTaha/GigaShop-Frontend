@@ -1,12 +1,12 @@
 import { Link } from "react-router-dom";
 import { useLanguage } from "../../context/LanguageContext";
 
-const cards = [
-	["products", "المنتجات", "إضافة وتعديل المنتجات والصور", "/admin/products"],
-	["categories", "التصنيفات", "إدارة التصنيفات", "/admin/categories"],
-	["orders", "الطلبات", "متابعة حالات الطلبات والدفع", "/admin/orders"],
-	["users", "المستخدمون", "عرض حسابات العملاء والبحث عنهم", "/admin/users"],
-	["shipping", "الشحن", "إدارة أسعار الشحن للمحافظات", "/admin/shipping"],
+const cardKeys = [
+	["products", "admin.cards.products.title", "admin.cards.products.desc", "/admin/products"],
+	["categories", "admin.cards.categories.title", "admin.cards.categories.desc", "/admin/categories"],
+	["orders", "admin.cards.orders.title", "admin.cards.orders.desc", "/admin/orders"],
+	["users", "admin.cards.users.title", "admin.cards.users.desc", "/admin/users"],
+	["shipping", "admin.cards.shipping.title", "admin.cards.shipping.desc", "/admin/shipping"],
 ];
 
 export default function AdminDashboard() {
@@ -15,16 +15,16 @@ export default function AdminDashboard() {
 		<div className="page container">
 			<div className="admin-heading">
 				<div>
-					<p className="hero-eyebrow">GigaShop Admin</p>
-					<h1 className="page-title">{t("لوحة التحكم")}</h1>
+					<p className="hero-eyebrow">{t("common.appName")} {t("common.admin")}</p>
+					<h1 className="page-title">{t("admin.dashboard")}</h1>
 				</div>
 			</div>
 			<div className="admin-grid">
-				{cards.map((card) => (
+				{cardKeys.map((card) => (
 					<Link className="card admin-card" to={card[3]} key={card[0]}>
-						<h3>{card[1]}</h3>
-						<p>{card[2]}</p>
-						<span>فتح القسم ←</span>
+						<h3>{t(card[1])}</h3>
+						<p>{t(card[2])}</p>
+						<span>{t("admin.openSection")}</span>
 					</Link>
 				))}
 			</div>
