@@ -6,14 +6,22 @@ import { unwrapList } from "../../lib/normalize";
 
 export default function AdminShipping() {
 	const { t, language } = useLanguage();
+
 	const [rates, setRates] = useState([]);
-	const [form, setForm] = useState({ governorateName: "", shippingFee: "" });
+	const [form, setForm] = useState({
+		governorateName: "",
+		shippingFee: "",
+	});
 	const [editing, setEditing] = useState(null);
+	const [search, setSearch] = useState("");
 	const [error, setError] = useState("");
 
 	async function load() {
 		try {
-			const r = await api.get("/shipping", { requiresAuth: false });
+			const r = await api.get("/shipping", {
+				requiresAuth: false,
+			});
+
 			setRates(unwrapList(r));
 		} catch (e) {
 			setError(e.message);
@@ -40,8 +48,13 @@ export default function AdminShipping() {
 				});
 			}
 
-			setForm({ governorateName: "", shippingFee: "" });
+			setForm({
+				governorateName: "",
+				shippingFee: "",
+			});
+
 			setEditing(null);
+
 			await load();
 		} catch (e) {
 			setError(e.message);
@@ -60,20 +73,36 @@ export default function AdminShipping() {
 	}
 
 	function formatShippingFee(fee) {
-		return Number(fee).toLocaleString(language === "en" ? "en-US" : "ar-EG", {
-			maximumFractionDigits: 2,
-		});
+		return Number(fee).toLocaleString(
+			language === "en" ? "en-US" : "ar-EG",
+			{
+				maximumFractionDigits: 2,
+			},
+		);
 	}
+
+	const searchQuery = search.trim().toLowerCase();
+
+	const filteredRates = rates.filter((rate) =>
+		rate.governorateName.toLowerCase().includes(searchQuery),
+	);
 
 	return (
 		<div className="page container">
 			<h1 className="page-title">{t("أسعار الشحن")}</h1>
 
-			{error && <div className="banner banner-error">{error}</div>}
+			{error && (
+				<div className="banner banner-error">
+					{error}
+				</div>
+			)}
 
-			<form className="card card-pad inline-form" onSubmit={save}>
+			<form
+				className="card card-pad inline-form"
+				onSubmit={save}>
 				<div className="field">
-					<label>{t("المحافظة")}</label>
+					<label>المحافظة</label>
+
 					<input
 						disabled={!!editing}
 						required
@@ -89,6 +118,7 @@ export default function AdminShipping() {
 
 				<div className="field">
 					<label>{t("سعر الشحن")}</label>
+
 					<input
 						type="number"
 						min="0"
@@ -114,6 +144,7 @@ export default function AdminShipping() {
 						className="btn btn-ghost"
 						onClick={() => {
 							setEditing(null);
+
 							setForm({
 								governorateName: "",
 								shippingFee: "",
@@ -124,15 +155,34 @@ export default function AdminShipping() {
 				)}
 			</form>
 
+			<div
+				className="field"
+				style={{
+					maxWidth: "300px",
+					marginTop: "24px",
+				}}>
+				<label>بحث بالمحافظة</label>
+
+				<input
+					value={search}
+					onChange={(e) => setSearch(e.target.value)}
+					placeholder="اسم المحافظة"
+				/>
+			</div>
+
 			<div className="admin-list">
-				{rates.map((r) => (
-					<div className="card admin-list-row" key={r.id}>
+				{filteredRates.map((r) => (
+					<div
+						className="card admin-list-row"
+						key={r.id}>
 						<div>
 							<strong>{r.governorateName}</strong>
 
 							<small>
 								{formatShippingFee(r.shippingFee)}{" "}
-								{language === "en" ? "EGP" : "ج.م"}
+								{language === "en"
+									? "EGP"
+									: "ج.م"}
 							</small>
 						</div>
 
@@ -141,9 +191,12 @@ export default function AdminShipping() {
 								className="btn btn-outline btn-sm"
 								onClick={() => {
 									setEditing(r.id);
+
 									setForm({
-										governorateName: r.governorateName,
-										shippingFee: r.shippingFee,
+										governorateName:
+											r.governorateName,
+										shippingFee:
+											r.shippingFee,
 									});
 								}}>
 								{t("تعديل")}
@@ -157,6 +210,12 @@ export default function AdminShipping() {
 						</div>
 					</div>
 				))}
+
+				{filteredRates.length === 0 && (
+					<div className="empty-state compact">
+						لا توجد نتائج.
+					</div>
+				)}
 			</div>
 		</div>
 	);

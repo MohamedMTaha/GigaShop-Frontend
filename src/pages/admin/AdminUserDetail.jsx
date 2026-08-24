@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import Spinner from "../../components/Spinner";
 import { unwrapData, unwrapList } from "../../lib/normalize";
+import { useLanguage } from "../../context/LanguageContext";
 
 const labels = {
   pending: "Pending",
@@ -14,6 +15,8 @@ const labels = {
 
 export default function AdminUserDetail() {
   const { id } = useParams();
+
+  const { t } = useLanguage();
 
   const [user, setUser] = useState(null);
   const [orders, setOrders] = useState([]);
@@ -48,19 +51,29 @@ export default function AdminUserDetail() {
   }
 
   useEffect(() => {
-
     load();
   }, [id]);
 
+  async function deleteAccount() {
+    console.log("DELETE ACCOUNT", id);
+    if (!window.confirm(t("هل تريد حقا حذف الحساب؟"))) return;
+    try {
+      await api.delete(`/users/${id}`);
+      await load();
+    } catch (err) {
+      window.alert(err);
+    }
+  }
+
   async function action(id, type) {
-		setError("");
-		try {
-			await api.post(`/orders/${id}/${type}`);
-			await load();
-		} catch (err) {
-			setError(err.message);
-		}
-	}
+    setError("");
+    try {
+      await api.post(`/orders/${id}/${type}`);
+      await load();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
 
   if (loading) return <Spinner />;
 
@@ -119,6 +132,11 @@ export default function AdminUserDetail() {
               </strong>
             </div>
           )}
+          {!user.deletedAt && (
+            <button className="btn btn-danger" onClick={deleteAccount}>
+              حذف الحساب
+            </button>
+          )}
         </div>
       </div>
 
@@ -132,7 +150,6 @@ export default function AdminUserDetail() {
           >
             All
           </button>
-
 
           {Object.keys(labels).map((s) => (
             <button
@@ -149,88 +166,88 @@ export default function AdminUserDetail() {
           <div className="card card-pad">No orders found for this user.</div>
         ) : (
           <div className="admin-list">
-            {orders.filter((order) => (order.orderStatus === status) || status === "").map((order) => (
-              <div
-                className="card admin-list-row order-admin-row"
-                key={order.id}
-              >
-                <div>
-                  <strong>Order #{order.id}</strong>
+            {orders
+              .filter((order) => order.orderStatus === status || status === "")
+              .map((order) => (
+                <div
+                  className="card admin-list-row order-admin-row"
+                  key={order.id}
+                >
+                  <div>
+                    <strong>Order #{order.id}</strong>
 
-                  <small>
-                    {new Date(order.createdAt).toLocaleDateString("en-US")}
-                  </small>
-                </div>
+                    <small>
+                      {new Date(order.createdAt).toLocaleDateString("en-US")}
+                    </small>
+                  </div>
 
-                <span className={`badge badge-status-${order.orderStatus}`}>
-                  {labels[order.orderStatus] || order.orderStatus}
-                </span>
+                  <span className={`badge badge-status-${order.orderStatus}`}>
+                    {labels[order.orderStatus] || order.orderStatus}
+                  </span>
 
-                <div>
-                  <small>Payment: {order.paymentStatus}</small>
+                  <div>
+                    <small>Payment: {order.paymentStatus}</small>
 
-                  <br />
+                    <br />
 
-                  <strong>
-                    {(
-                      Number(order.subtotalAmount) + Number(order.shippingFee)
-                    ).toLocaleString("en-US")}{" "}
-                    EGP
-                  </strong>
-                </div>
+                    <strong>
+                      {(
+                        Number(order.subtotalAmount) + Number(order.shippingFee)
+                      ).toLocaleString("en-US")}{" "}
+                      EGP
+                    </strong>
+                  </div>
 
-                <div className="admin-actions">
-                  {/*
+                  <div className="admin-actions">
+                    {/*
 				Confirm is available for both
 				Cash and Card orders.
 			*/}
-                  {order.orderStatus === "pending" && (
-                    <button
-                      className="btn btn-outline btn-sm"
-                      onClick={() => action(order.id, "confirm")}
-                    >
-                      Confirm
-                    </button>
-                  )}
+                    {order.orderStatus === "pending" && (
+                      <button
+                        className="btn btn-outline btn-sm"
+                        onClick={() => action(order.id, "confirm")}
+                      >
+                        Confirm
+                      </button>
+                    )}
 
-                  {order.orderStatus === "confirmed" && (
-                    <button
-                      className="btn btn-outline btn-sm"
-                      onClick={() => action(order.id, "ship")}
-                    >
-                      Ship
-                    </button>
-                  )}
+                    {order.orderStatus === "confirmed" && (
+                      <button
+                        className="btn btn-outline btn-sm"
+                        onClick={() => action(order.id, "ship")}
+                      >
+                        Ship
+                      </button>
+                    )}
 
-                  {order.orderStatus === "shipped" && (
-                    <button
-                      className="btn btn-outline btn-sm"
-                      onClick={() => action(order.id, "deliver")}
-                    >
-                      Deliver
-                    </button>
-                  )}
+                    {order.orderStatus === "shipped" && (
+                      <button
+                        className="btn btn-outline btn-sm"
+                        onClick={() => action(order.id, "deliver")}
+                      >
+                        Deliver
+                      </button>
+                    )}
 
-                  {["pending", "confirmed"].includes(order.orderStatus) && (
-                    <button
-                      className="btn btn-danger btn-sm"
-                      onClick={() => action(order.id, "cancel")}
-                    >
-                      Cancel
-                    </button>
-                  )}
+                    {["pending", "confirmed"].includes(order.orderStatus) && (
+                      <button
+                        className="btn btn-danger btn-sm"
+                        onClick={() => action(order.id, "cancel")}
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
 
-
+                  <Link
+                    className="btn btn-ghost btn-sm"
+                    to={`/admin/orders/${order.id}`}
+                  >
+                    Details
+                  </Link>
                 </div>
-
-                <Link
-                  className="btn btn-ghost btn-sm"
-                  to={`/admin/orders/${order.id}`}
-                >
-                  Details
-                </Link>
-              </div>
-            ))}
+              ))}
           </div>
         )}
       </div>

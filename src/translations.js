@@ -1,8 +1,9 @@
 const translations = {
   GigaShop: "GigaShop",
+  "هل تريد حقا حذف الحساب؟": "Do you really want to delete this account",
   "تاريخ الحذف": "Deleted At",
   "لا يوجد طلبات لهذا المستخدم.": "No orders found for this user.",
-"طلبات المستخدم": "User Orders",
+  "طلبات المستخدم": "User Orders",
   "حساب جديد": "New Account",
   // Navigation
   المتجر: "Shop",
@@ -158,12 +159,10 @@ const translations = {
   "جاري التحميل": "Loading...",
   "جاري الدخول...": "Signing in...",
   "جاري الإنشاء...": "Creating account...",
-  "جاري تأكيد الطلب...": "Placing order...",
   "جاري الإضافة...": "Adding...",
   "جاري الإفراغ...": "Clearing...",
   "جاري الحفظ...": "Saving...",
   "جاري الحفظ": "Saving...",
-  "جاري إنشاء الطلب...": "Placing order...",
 
   // Empty states
   "مفيش منتجات هنا": "No products here",
@@ -319,8 +318,9 @@ const translations = {
   "Card payment": "الدفع بالبطاقة",
   "Card details": "بيانات البطاقة",
   "Enter your card details to continue.": "أدخل بيانات البطاقة للمتابعة",
-  "Placing order...": "جاري تأكيد الطلب...",
   "Order summary": "ملخص الطلب",
+  "جاري تأكيد الطلب...": "Placing order...",
+
 };
 
 const reverseTranslations = {};

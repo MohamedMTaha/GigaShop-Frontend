@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import {
+	useParams,
+	useNavigate,
+	useLocation,
+	Link,
+} from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
@@ -22,6 +27,8 @@ export default function ProductDetail() {
 	const { t } = useLanguage();
 	const { id } = useParams();
 	const navigate = useNavigate();
+	const location = useLocation();
+
 	const { user } = useAuth();
 	const { addItem } = useCart();
 
@@ -34,45 +41,46 @@ export default function ProductDetail() {
 	const [adding, setAdding] = useState(false);
 	const [message, setMessage] = useState("");
 
+	const isAdminProduct =
+		location.pathname.startsWith(
+			"/products/admin/",
+		);
+
 	useEffect(() => {
 		setLoading(true);
 		setError("");
 
-		console.log("PRODUCT ID:", id);
+		const productEndpoint = isAdminProduct
+			? `/products/admin/${id}`
+			: `/products/${id}`;
 
 		Promise.all([
-			api.get(`/products/${id}`, {
-				requiresAuth: false,
+			api.get(productEndpoint, {
+				requiresAuth: isAdminProduct,
 			}),
+
 			api.get(`/products/${id}/images`, {
 				requiresAuth: false,
 			}),
 		])
 			.then(([productRes, imagesRes]) => {
-				console.log("PRODUCT RESPONSE:", productRes);
-				console.log("IMAGES RESPONSE:", imagesRes);
+				const productData =
+					unwrapData(productRes);
 
-				const productData = unwrapData(productRes);
-				const imagesData = unwrapList(imagesRes);
-
-				console.log("PRODUCT DATA:", productData);
-				console.log("IMAGES DATA:", imagesData);
+				const imagesData =
+					unwrapList(imagesRes);
 
 				setProduct(productData);
 				setImages(imagesData);
 				setActiveImage(0);
 			})
 			.catch((err) => {
-				console.log("PRODUCT DETAIL ERROR:", err);
-				console.log("STATUS:", err.status);
-				console.log("PAYLOAD:", err.payload);
-
 				setError(err.message);
 			})
 			.finally(() => {
 				setLoading(false);
 			});
-	}, [id]);
+	}, [id, isAdminProduct]);
 
 	async function handleAddToCart() {
 		if (!user) {
@@ -83,6 +91,7 @@ export default function ProductDetail() {
 					},
 				},
 			});
+
 			return;
 		}
 
@@ -91,7 +100,10 @@ export default function ProductDetail() {
 
 		try {
 			await addItem(product.id, quantity);
-			setMessage(t("تمت إضافة المنتج للسلة"));
+
+			setMessage(
+				t("تمت إضافة المنتج للسلة"),
+			);
 		} catch (err) {
 			setMessage(err.message);
 		} finally {
@@ -106,7 +118,9 @@ export default function ProductDetail() {
 	if (error) {
 		return (
 			<div className="container page">
-				<div className="banner banner-error">{error}</div>
+				<div className="banner banner-error">
+					{error}
+				</div>
 			</div>
 		);
 	}
@@ -118,55 +132,85 @@ export default function ProductDetail() {
 	const outOfStock = product.stock <= 0;
 
 	const currentImage =
-		getProductImage(images[activeImage]) || productImageUrl(product, images);
+		getProductImage(images[activeImage]) ||
+		productImageUrl(product, images);
 
 	return (
 		<div className="container page">
-			<Link to="/" className="back-link">
+			<Link
+				to={
+					isAdminProduct
+						? "/admin/products"
+						: "/"
+				}
+				className="back-link"
+			>
 				&larr; {t("رجوع للمنتجات")}
 			</Link>
 
 			<div className="product-detail">
 				<div className="product-gallery">
 					<div className="product-gallery-main">
-						{currentImage ?
+						{currentImage ? (
 							<img
 								src={currentImage}
 								alt={product.name}
 								onError={(e) => {
-									console.error("Failed to load product image:", currentImage);
-
-									e.currentTarget.style.display = "none";
+									e.currentTarget.style.display =
+										"none";
 								}}
 							/>
-						:	<div className="product-card-placeholder">{t("لا توجد صورة")}</div>
-						}
+						) : (
+							<div className="product-card-placeholder">
+								{t("لا توجد صورة")}
+							</div>
+						)}
 					</div>
 
 					{images.length > 1 && (
 						<div className="product-gallery-thumbs">
 							{images.map((img, i) => {
-								const imageUrl = getProductImage(img);
+								const imageUrl =
+									getProductImage(
+										img,
+									);
 
 								return (
 									<button
 										key={img.id}
 										type="button"
 										className={`thumb ${
-											i === activeImage ? "thumb-active" : ""
+											i ===
+											activeImage
+												? "thumb-active"
+												: ""
 										}`}
-										onClick={() => setActiveImage(i)}>
-										{imageUrl ?
+										onClick={() =>
+											setActiveImage(
+												i,
+											)
+										}
+									>
+										{imageUrl ? (
 											<img
-												src={imageUrl}
+												src={
+													imageUrl
+												}
 												alt=""
-												onError={(e) => {
-													console.error("Failed to load thumbnail:", imageUrl);
-
-													e.currentTarget.style.display = "none";
+												onError={(
+													e,
+												) => {
+													e.currentTarget.style.display =
+														"none";
 												}}
 											/>
-										:	<span>{t("لا صورة")}</span>}
+										) : (
+											<span>
+												{t(
+													"لا صورة",
+												)}
+											</span>
+										)}
 									</button>
 								);
 							})}
@@ -178,25 +222,54 @@ export default function ProductDetail() {
 					<h1>{product.name}</h1>
 
 					<div className="price-tag price-tag-lg">
-						{formatPrice(product.price)} {t("ج.م")}
+						{formatPrice(
+							product.price,
+						)}{" "}
+						{t("ج.م")}
 					</div>
 
-					<p className="product-description">{product.description}</p>
+					<p className="product-description">
+						{product.description}
+					</p>
 
-					<p className={`stock-line ${outOfStock ? "stock-out" : "stock-ok"}`}>
-						{outOfStock ?
-							t("نفدت الكمية حاليًا")
-						:	`${t("متاح في المخزون")}: ${product.stock} ${t("قطعة")}`}
+					<p
+						className={`stock-line ${
+							outOfStock
+								? "stock-out"
+								: "stock-ok"
+						}`}
+					>
+						{outOfStock
+							? t(
+									"نفدت الكمية حاليًا",
+								)
+							: `${t(
+									"متاح في المخزون",
+								)}: ${
+									product.stock
+								} ${t("قطعة")}`}
 					</p>
 
 					{!outOfStock && (
 						<div className="qty-row">
-							<label htmlFor="qty">{t("الكمية")}</label>
+							<label htmlFor="qty">
+								{t("الكمية")}
+							</label>
 
 							<div className="qty-stepper">
 								<button
 									type="button"
-									onClick={() => setQuantity((q) => Math.max(1, q - 1))}>
+									onClick={() =>
+										setQuantity(
+											(q) =>
+												Math.max(
+													1,
+													q -
+														1,
+												),
+										)
+									}
+								>
 									−
 								</button>
 
@@ -204,13 +277,27 @@ export default function ProductDetail() {
 									id="qty"
 									type="number"
 									min="1"
-									max={product.stock}
-									value={quantity}
-									onChange={(e) =>
+									max={
+										product.stock
+									}
+									value={
+										quantity
+									}
+									onChange={(
+										e,
+									) =>
 										setQuantity(
 											Math.min(
 												product.stock,
-												Math.max(1, Number(e.target.value) || 1),
+												Math.max(
+													1,
+													Number(
+														e
+															.target
+															.value,
+													) ||
+														1,
+												),
 											),
 										)
 									}
@@ -219,8 +306,16 @@ export default function ProductDetail() {
 								<button
 									type="button"
 									onClick={() =>
-										setQuantity((q) => Math.min(product.stock, q + 1))
-									}>
+										setQuantity(
+											(q) =>
+												Math.min(
+													product.stock,
+													q +
+														1,
+												),
+										)
+									}
+								>
 									+
 								</button>
 							</div>
@@ -229,20 +324,32 @@ export default function ProductDetail() {
 
 					<button
 						className="btn btn-primary btn-block"
-						disabled={outOfStock || adding}
-						onClick={handleAddToCart}>
-						{adding ?
-							t("جاري الإضافة...")
-						: outOfStock ?
-							t("غير متاح")
-						:	t("أضف إلى السلة")}
+						disabled={
+							outOfStock || adding
+						}
+						onClick={
+							handleAddToCart
+						}
+					>
+						{adding
+							? t("جاري الإضافة...")
+							: outOfStock
+								? t("غير متاح")
+								: t(
+										"أضف إلى السلة",
+									)}
 					</button>
 
 					{message && (
 						<p
 							className={
-								message.includes(t("تمت")) ? "msg-success" : "msg-error"
-							}>
+								message.includes(
+									t("تمت"),
+								)
+									? "msg-success"
+									: "msg-error"
+							}
+						>
 							{message}
 						</p>
 					)}

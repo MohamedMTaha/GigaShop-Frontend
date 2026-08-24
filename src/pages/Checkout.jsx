@@ -502,7 +502,7 @@ export default function Checkout() {
               (form.paymentMethod === "card" && !stripeReady)
             }
           >
-            {submitting ? t("Placing order...") : t("Place order")}
+            {submitting ? t("جاري تأكيد الطلب...") : t("Place order")}
           </button>
         </form>
 

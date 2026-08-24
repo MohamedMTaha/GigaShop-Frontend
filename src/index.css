@@ -218,11 +218,24 @@ h3 {
 	transition: border-color 0.15s ease;
 }
 
+.field textarea {
+	resize: vertical;
+	max-width: 100%;
+	min-height: 90px;
+}
+
 .field input:focus,
 .field textarea:focus,
 .field select:focus {
 	outline: none;
 	border-color: var(--primary);
+}
+
+/* ---------- Textarea resize fix ---------- */
+
+.field textarea {
+	resize: vertical;
+	max-width: 100%;
 }
 
 .field-error {
@@ -1672,4 +1685,269 @@ input[type="number"] {
 	cursor: pointer;
 	font-size: 14px;
 	color: var(--primary);
+}
+
+.search-row {
+	margin-bottom: 16px;
+}
+
+.search-row input {
+	width: 280px;
+	height: 38px;
+	padding: 0 13px;
+	border: 1px solid var(--border);
+	border-radius: 16px;
+	background: var(--surface);
+	color: var(--ink);
+	font-size: 13px;
+	outline: none;
+	transition:
+		border-color 0.2s ease,
+		box-shadow 0.2s ease;
+}
+
+.search-row input::placeholder {
+	color: var(--ink-soft);
+}
+
+.search-row input:focus {
+	border-color: var(--ink-soft);
+	box-shadow: 0 0 0 3px rgba(40, 46, 44, 0.07);
+}
+
+/* ============================================
+   Admin Product Meta
+   ============================================ */
+
+.admin-product-meta {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	margin-top: 14px;
+	margin-bottom: 16px;
+	font-size: 16px;
+	font-weight: 500;
+	line-height: 1.7;
+}
+
+/* ============================================
+   Product Meta Info
+   ID / Category / Stock
+   ============================================ */
+
+.product-meta-info {
+	color: #ffffff;
+	font-weight: 600;
+	white-space: nowrap;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.product-meta-info strong {
+	color: #ffffff;
+	font-weight: 700;
+}
+
+/* ============================================
+   Product Status
+   ============================================ */
+
+.product-status {
+	font-weight: 700;
+	white-space: nowrap;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.product-status.active {
+	color: #15803d;
+}
+
+.product-status.deleted {
+	color: #dc2626;
+}
+
+.product-status.deleted::before {
+	content: "🔴";
+	margin-right: 2px;
+}
+
+/* ============================================
+   Category Status
+   ============================================ */
+
+.category-status {
+	font-weight: 700;
+	white-space: nowrap;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.category-status.active {
+	color: #15803d;
+}
+
+.category-status.deleted {
+	color: #d97706;
+}
+
+.category-status.deleted::before {
+	content: "🟠";
+	margin-right: 2px;
+}
+
+/* ============================================
+   Price
+   ============================================ */
+
+.product-price {
+	color: #ffffff;
+	font-weight: 600;
+	white-space: nowrap;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.product-price strong {
+	color: #ffffff;
+	font-weight: 700;
+}
+
+/* ============================================
+   Separators
+   ============================================ */
+
+.admin-product-meta > span:not(:last-child)::after {
+	content: "|";
+	margin-left: 12px;
+	margin-right: 12px;
+	color: var(--border);
+	font-weight: 400;
+}
+
+/* ============================================
+   Restore / Deleted Products
+   Each item on its own line
+   ============================================ */
+
+.restore-meta {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+}
+
+.restore-meta > span:not(:last-child)::after {
+	display: none;
+}
+
+/* ============================================
+   Active Products
+   Everything stays in one line
+   ============================================ */
+
+.active-meta {
+	flex-direction: row;
+	align-items: center;
+	gap: 0;
+}
+
+/* ============================================
+   Product Description
+   ============================================ */
+
+.admin-product-description {
+	margin-top: 18px;
+	margin-bottom: 14px;
+	line-height: 1.8;
+	color: var(--ink-soft);
+}
+
+/* ============================================
+   Responsive
+   ============================================ */
+
+@media (max-width: 900px) {
+	.active-meta {
+		flex-wrap: wrap;
+		row-gap: 6px;
+	}
+
+	.admin-product-meta > span:not(:last-child)::after {
+		margin-left: 8px;
+		margin-right: 8px;
+	}
+}
+
+@media (max-width: 600px) {
+	.admin-product-meta {
+		font-size: 15px;
+	}
+
+	.active-meta {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 5px;
+	}
+
+	.active-meta > span::after {
+		display: none;
+	}
+}
+
+
+
+
+.restore-product-box .admin-product-description {
+	margin: 10px 0 4px;
+	line-height: 1.5;
+
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+}
+
+.restore-product-box .admin-product-description.expanded {
+	display: block;
+}
+
+.description-toggle {
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+
+	font: inherit;
+	color: var(--ink-soft);
+	text-decoration: underline;
+}
+
+.description-toggle:hover {
+	color: var(--ink);
+}
+
+
+
+.view-customer-btn {
+	margin-top: 16px;
+	background: #ffffff;
+	color: #282e2c;
+	border: 1px solid #d9dbd7;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+	transition:
+		background 0.2s ease,
+		border-color 0.2s ease,
+		box-shadow 0.2s ease,
+		transform 0.2s ease;
+}
+
+.view-customer-btn:hover {
+	background: #f5f5f2;
+	border-color: #bfc3be;
+	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.09);
+	transform: translateY(-1px);
 }

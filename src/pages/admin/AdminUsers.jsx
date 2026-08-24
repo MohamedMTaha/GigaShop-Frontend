@@ -31,12 +31,20 @@ export default function AdminUsers() {
 		setError("");
 		setResult(null);
 
-		if (!email.trim()) return;
+		const query = email.trim();
+
+		if (!query) return;
 
 		try {
-			const r = await api.get(
-				`/users/search?email=${encodeURIComponent(email.trim())}`,
-			);
+			let r;
+
+			if (/^\d+$/.test(query)) {
+				r = await api.get(`/users/${query}`);
+			} else {
+				r = await api.get(
+					`/users/search?email=${encodeURIComponent(query)}`,
+				);
+			}
 
 			setResult(unwrapData(r));
 		} catch (e) {
@@ -66,12 +74,12 @@ export default function AdminUsers() {
 
 			<div className="card card-pad search-admin">
 				<div className="field">
-					<label>Search by email</label>
+					<label>Search by email or ID</label>
 
 					<input
 						value={email}
 						onChange={(e) => setEmail(e.target.value)}
-						placeholder="user@example.com"
+						placeholder="user@example.com or user ID"
 						onKeyDown={(e) => {
 							if (e.key === "Enter") {
 								search();
@@ -88,20 +96,39 @@ export default function AdminUsers() {
 					<div className="search-result">
 						<div className="search-result-info">
 							<div className="search-result-item">
-								<span className="search-result-label">Name</span>
+								<span className="search-result-label">
+									ID
+								</span>
+
+								<strong>{result.id}</strong>
+							</div>
+
+							<div className="search-result-item">
+								<span className="search-result-label">
+									Name
+								</span>
+
 								<strong>
 									{result.firstName} {result.lastName}
 								</strong>
 							</div>
 
 							<div className="search-result-item">
-								<span className="search-result-label">Email</span>
+								<span className="search-result-label">
+									Email
+								</span>
+
 								<span>{result.email}</span>
 							</div>
 
 							<div className="search-result-item">
-								<span className="search-result-label">Role</span>
-								<span className="badge">{result.role}</span>
+								<span className="search-result-label">
+									Role
+								</span>
+
+								<span className="badge">
+									{result.role}
+								</span>
 							</div>
 						</div>
 
@@ -116,41 +143,56 @@ export default function AdminUsers() {
 
 			<div className="users-filter">
 				<button
-					className={`users-filter-btn ${filter === "all" ? "active" : ""}`}
+					className={`users-filter-btn ${
+						filter === "all" ? "active" : ""
+					}`}
 					onClick={() => setFilter("all")}>
 					All
 				</button>
 
 				<button
-					className={`users-filter-btn ${filter === "active" ? "active" : ""}`}
+					className={`users-filter-btn ${
+						filter === "active" ? "active" : ""
+					}`}
 					onClick={() => setFilter("active")}>
 					Active
 				</button>
 
 				<button
-					className={`users-filter-btn ${filter === "deleted" ? "active" : ""}`}
+					className={`users-filter-btn ${
+						filter === "deleted" ? "active" : ""
+					}`}
 					onClick={() => setFilter("deleted")}>
 					Deleted
 				</button>
 			</div>
 
 			<div className="admin-list">
-				{filteredUsers.length === 0 ?
-					<div className="card card-pad">No users found.</div>
-				:	filteredUsers.map((u) => (
-						<div className="card admin-list-row" key={u.id}>
+				{filteredUsers.length === 0 ? (
+					<div className="card card-pad">
+						No users found.
+					</div>
+				) : (
+					filteredUsers.map((u) => (
+						<div
+							className="card admin-list-row"
+							key={u.id}>
 							<div>
 								<strong>
 									{u.firstName} {u.lastName}
 								</strong>
 
-								<small>{u.email}</small>
+								<small>
+									ID: {u.id} — {u.email}
+								</small>
 							</div>
 
 							<span className="badge">{u.role}</span>
 
 							{u.deletedAt !== null && (
-								<span className="badge badge-deleted">Deleted</span>
+								<span className="badge badge-deleted">
+									Deleted
+								</span>
 							)}
 
 							<Link
@@ -160,7 +202,7 @@ export default function AdminUsers() {
 							</Link>
 						</div>
 					))
-				}
+				)}
 			</div>
 		</div>
 	);
