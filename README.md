@@ -299,4 +299,4 @@ Mohamed Mahmoud
 
 ## 📄 License
 
-This project was built for educational and portfolio purposes.
+This project was built for educational purposes.
